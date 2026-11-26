@@ -22,8 +22,7 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true,
-    
-    "baseUrl": ".",
+
     "paths": {
       "@/*": ["./src/*"],
       "@relation-graph/react": ["./src/types/relation-graph-react.d.ts"]
