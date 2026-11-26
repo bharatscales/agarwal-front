@@ -42,10 +42,29 @@ type SlittingPanelProps = any
 
 const SLITTING_SHIFTS = ["A", "B"] as const
 
-function slittingOutputKg(inputWeight: number, wastage: string, balance: string) {
-  const waste = parseNonNegativeDecimal(wastage || "") ?? 0
+function slittingWasteTotal(source: {
+  laminationWastage?: unknown
+  slitterWastage?: unknown
+  trimWastage?: unknown
+  eclWastage?: unknown
+  printedWastage?: unknown
+}) {
+  const part = (value: unknown) => {
+    if (typeof value === "number") return value > 0 ? value : 0
+    return parseNonNegativeDecimal(String(value ?? "")) ?? 0
+  }
+  return (
+    part(source.laminationWastage) +
+    part(source.slitterWastage) +
+    part(source.trimWastage) +
+    part(source.eclWastage) +
+    part(source.printedWastage)
+  )
+}
+
+function slittingOutputKg(inputWeight: number, wasteKg: number, balance: string) {
   const leftover = parseNonNegativeDecimal(balance || "") ?? 0
-  return Math.round((inputWeight - waste - leftover) * 100) / 100
+  return Math.round((inputWeight - wasteKg - leftover) * 100) / 100
 }
 
 function producedInputWeight(roll: any) {
@@ -53,9 +72,13 @@ function producedInputWeight(roll: any) {
   if (parentNet > 0) return parentNet
   return (
     (Number(roll?.netweight) || 0) +
-    (Number(roll?.trimWastage) || 0) +
+    slittingWasteTotal(roll) +
     (Number(roll?.parentBalanceWeight ?? roll?.balanceWeight) || 0)
   )
+}
+
+function fieldText(value: unknown) {
+  return value != null && value !== "" ? String(value) : ""
 }
 
 function stageLabel(stage: string | null | undefined) {
@@ -133,9 +156,18 @@ export function SlittingPanel(props: SlittingPanelProps) {
   const [slittingEditSaving, setSlittingEditSaving] = useState(false)
   const [slittingEditForm, setSlittingEditForm] = useState({
     trimWastage: "",
+    laminationWastage: "",
+    slitterWastage: "",
+    eclWastage: "",
+    printedWastage: "",
     balanceweight: "",
     operatorName: "",
     shift: "",
+    size: "",
+    gsm: "",
+    mcSpeed: "",
+    noOfRolls: "",
+    meter: "",
   })
 
   useEffect(() => {
@@ -196,7 +228,7 @@ export function SlittingPanel(props: SlittingPanelProps) {
   const slittingProducedTotals = useMemo(() => {
     const rollCount = slittingChildRollsFromDb.length
     const totalWastage = slittingChildRollsFromDb.reduce(
-      (sum: number, r: any) => sum + (Number(r.trimWastage) || 0),
+      (sum: number, r: any) => sum + slittingWasteTotal(r),
       0
     )
     return { rollCount, totalWastage }
@@ -339,7 +371,7 @@ export function SlittingPanel(props: SlittingPanelProps) {
         header: ({ column }: { column: any }) => (
           <ColumnHeader title="Wastage" column={column} placeholder="Filter wastage..." />
         ),
-        cell: ({ row }: { row: any }) => <div className="text-xs">{displayKg(row.original.trimWastage)}</div>,
+        cell: ({ row }: { row: any }) => <div className="text-xs">{displayKg(slittingWasteTotal(row.original))}</div>,
         filterFn: includesStringFilterFn,
       },
       {
@@ -383,7 +415,11 @@ export function SlittingPanel(props: SlittingPanelProps) {
             onEdit={() => {
               const roll = row.original
               setSlittingEditForm({
-                trimWastage: roll.trimWastage != null ? String(roll.trimWastage) : "",
+                trimWastage: fieldText(roll.trimWastage),
+                laminationWastage: fieldText(roll.laminationWastage),
+                slitterWastage: fieldText(roll.slitterWastage),
+                eclWastage: fieldText(roll.eclWastage),
+                printedWastage: fieldText(roll.printedWastage),
                 balanceweight:
                   roll.parentBalanceWeight != null
                     ? String(roll.parentBalanceWeight)
@@ -392,6 +428,11 @@ export function SlittingPanel(props: SlittingPanelProps) {
                       : "",
                 operatorName: roll.operatorName ?? "",
                 shift: roll.shift ?? "",
+                size: fieldText(roll.size),
+                gsm: fieldText(roll.gsm),
+                mcSpeed: fieldText(roll.mcSpeed),
+                noOfRolls: fieldText(roll.noOfCuts),
+                meter: fieldText(roll.meter),
               })
               setSlittingEditRoll(roll)
             }}
@@ -407,7 +448,7 @@ export function SlittingPanel(props: SlittingPanelProps) {
   const loadedWeight = Number(parent?.roll?.netweight) || 0
   const outputKg = slittingOutputKg(
     loadedWeight,
-    slittingAddRollForm?.trimWastage || "",
+    slittingWasteTotal(slittingAddRollForm ?? {}),
     slittingAddRollForm?.balanceweight || ""
   )
 
@@ -428,15 +469,20 @@ export function SlittingPanel(props: SlittingPanelProps) {
       setSlittingCreateChildMessage("Select a machine.")
       return
     }
-    const parentWidth = Number(form.roll?.size)
-    if (!(parentWidth > 0)) {
-      setSlittingCreateChildMessage("Loaded roll has no width.")
+    const size = parseNonNegativeDecimal(form.size || "") ?? Number(form.roll?.size)
+    if (!(size > 0)) {
+      setSlittingCreateChildMessage("Enter a size.")
       return
     }
     const trim = parseNonNegativeDecimal(form.trimWastage || "") ?? 0
     const balance = parseNonNegativeDecimal(form.balanceweight || "") ?? 0
     const inputWeight = Number(form.roll?.netweight) || 0
-    const outputWeight = slittingOutputKg(inputWeight, form.trimWastage || "", form.balanceweight || "")
+    const wasteKg = slittingWasteTotal(form)
+    const outputWeight = slittingOutputKg(inputWeight, wasteKg, form.balanceweight || "")
+    const noOfRolls = Math.round(parseNonNegativeDecimal(form.noOfRolls || "") ?? 1)
+    const gsm = parseNonNegativeDecimal(form.gsm || "")
+    const mcSpeed = parseNonNegativeDecimal(form.mcSpeed || "")
+    const meter = parseNonNegativeDecimal(form.meter || "")
     if (!(inputWeight > 0)) {
       setSlittingCreateChildMessage("Loaded roll has no weight.")
       return
@@ -453,13 +499,22 @@ export function SlittingPanel(props: SlittingPanelProps) {
         itemId: wo.itemId,
         micron: form.micron ? parseFloat(form.micron) : undefined,
         gradeId: form.parent?.gradeId,
+        size,
+        gsm: gsm ?? undefined,
+        mcSpeed: mcSpeed ?? undefined,
+        noOfCuts: noOfRolls >= 1 ? noOfRolls : 1,
+        meter: meter ?? undefined,
         trimWastage: trim,
-        wastage: trim,
+        laminationWastage: parseNonNegativeDecimal(form.laminationWastage || "") ?? 0,
+        slitterWastage: parseNonNegativeDecimal(form.slitterWastage || "") ?? 0,
+        eclWastage: parseNonNegativeDecimal(form.eclWastage || "") ?? 0,
+        printedWastage: parseNonNegativeDecimal(form.printedWastage || "") ?? 0,
+        wastage: wasteKg,
         balanceWeight: balance,
         operatorName: form.operatorName.trim(),
         shift: form.shift.trim(),
         machineId,
-        children: [{ size: parentWidth, netweight: outputWeight }],
+        children: [{ size, netweight: outputWeight }],
       })
       const created = result.rolls ?? []
       if (wipPrintingTemplate && created.length > 0) {
@@ -530,7 +585,7 @@ export function SlittingPanel(props: SlittingPanelProps) {
               Barcode (parent roll)
             </Label>
             <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">
-              {slittingSelectedWo ? "Scan a roll from this work order, or pick one from stock, to load it on the slitter." : "Scan a WIP Printing, Inspection, ECL, or Lamination roll to open the work order and load it."}
+              {slittingSelectedWo ? "Scan a roll from this work order whose next operation is Slitting." : "Scan a roll whose routing includes Slitting and whose next operation is Slitting."}
             </p>
             <div className="flex flex-wrap items-center gap-2 max-w-2xl">
               <div className="relative min-w-[min(100%,18rem)] flex-1">
@@ -661,7 +716,7 @@ export function SlittingPanel(props: SlittingPanelProps) {
                   </div>
 
                   {slittingAddRollForm && (
-                    <div className="flex flex-wrap items-end gap-4">
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
                       <div className="space-y-1">
                         <Label className="text-xs text-gray-600 dark:text-gray-400">Operator</Label>
                         <Select
@@ -733,21 +788,109 @@ export function SlittingPanel(props: SlittingPanelProps) {
                         </Select>
                       </div>
                       <div className="space-y-1">
-                        <Label className="text-xs text-gray-600 dark:text-gray-400">Wastage (kg)</Label>
+                        <Label className="text-xs text-gray-600 dark:text-gray-400">MC speed</Label>
                         <NonNegativeDecimalInput
-                          className="h-8 w-28"
+                          className="h-8 w-full"
+                          value={slittingAddRollForm.mcSpeed || ""}
+                          onValueChange={(mcSpeed) =>
+                            setSlittingAddRollForm((prev: any) => (prev ? { ...prev, mcSpeed } : prev))
+                          }
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs text-gray-600 dark:text-gray-400">Size</Label>
+                        <NonNegativeDecimalInput
+                          className="h-8 w-full"
+                          value={slittingAddRollForm.size || ""}
+                          onValueChange={(size) =>
+                            setSlittingAddRollForm((prev: any) => (prev ? { ...prev, size } : prev))
+                          }
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs text-gray-600 dark:text-gray-400">GSM</Label>
+                        <NonNegativeDecimalInput
+                          className="h-8 w-full"
+                          value={slittingAddRollForm.gsm || ""}
+                          onValueChange={(gsm) =>
+                            setSlittingAddRollForm((prev: any) => (prev ? { ...prev, gsm } : prev))
+                          }
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs text-gray-600 dark:text-gray-400">No. of rolls</Label>
+                        <NonNegativeDecimalInput
+                          className="h-8 w-full"
+                          value={slittingAddRollForm.noOfRolls || ""}
+                          onValueChange={(noOfRolls) =>
+                            setSlittingAddRollForm((prev: any) => (prev ? { ...prev, noOfRolls } : prev))
+                          }
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs text-gray-600 dark:text-gray-400">Prod mtr</Label>
+                        <NonNegativeDecimalInput
+                          className="h-8 w-full"
+                          value={slittingAddRollForm.meter || ""}
+                          onValueChange={(meter) =>
+                            setSlittingAddRollForm((prev: any) => (prev ? { ...prev, meter } : prev))
+                          }
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs text-gray-600 dark:text-gray-400">Lam wastage (kg)</Label>
+                        <NonNegativeDecimalInput
+                          className="h-8 w-full"
+                          value={slittingAddRollForm.laminationWastage || ""}
+                          onValueChange={(laminationWastage) =>
+                            setSlittingAddRollForm((prev: any) => (prev ? { ...prev, laminationWastage } : prev))
+                          }
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs text-gray-600 dark:text-gray-400">Slitter wastage (kg)</Label>
+                        <NonNegativeDecimalInput
+                          className="h-8 w-full"
+                          value={slittingAddRollForm.slitterWastage || ""}
+                          onValueChange={(slitterWastage) =>
+                            setSlittingAddRollForm((prev: any) => (prev ? { ...prev, slitterWastage } : prev))
+                          }
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs text-gray-600 dark:text-gray-400">Trim wastage (kg)</Label>
+                        <NonNegativeDecimalInput
+                          className="h-8 w-full"
                           value={slittingAddRollForm.trimWastage || ""}
                           onValueChange={(trimWastage) =>
-                            setSlittingAddRollForm((prev: any) =>
-                              prev ? { ...prev, trimWastage, wastage: trimWastage } : prev
-                            )
+                            setSlittingAddRollForm((prev: any) => (prev ? { ...prev, trimWastage } : prev))
+                          }
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs text-gray-600 dark:text-gray-400">Extrusion wastage (kg)</Label>
+                        <NonNegativeDecimalInput
+                          className="h-8 w-full"
+                          value={slittingAddRollForm.eclWastage || ""}
+                          onValueChange={(eclWastage) =>
+                            setSlittingAddRollForm((prev: any) => (prev ? { ...prev, eclWastage } : prev))
+                          }
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs text-gray-600 dark:text-gray-400">Printing wastage (kg)</Label>
+                        <NonNegativeDecimalInput
+                          className="h-8 w-full"
+                          value={slittingAddRollForm.printedWastage || ""}
+                          onValueChange={(printedWastage) =>
+                            setSlittingAddRollForm((prev: any) => (prev ? { ...prev, printedWastage } : prev))
                           }
                         />
                       </div>
                       <div className="space-y-1">
                         <Label className="text-xs text-gray-600 dark:text-gray-400">Balance (kg)</Label>
                         <NonNegativeDecimalInput
-                          className="h-8 w-28"
+                          className="h-8 w-full"
                           value={slittingAddRollForm.balanceweight || ""}
                           onValueChange={(balanceweight) =>
                             setSlittingAddRollForm((prev: any) => (prev ? { ...prev, balanceweight } : prev))
@@ -755,16 +898,16 @@ export function SlittingPanel(props: SlittingPanelProps) {
                         />
                       </div>
                       <div className="space-y-1">
-                        <Label className="text-xs text-gray-600 dark:text-gray-400">Output (kg)</Label>
+                        <Label className="text-xs text-gray-600 dark:text-gray-400">Roll wt (kg)</Label>
                         <Input
-                          className="h-8 w-28"
+                          className="h-8 w-full"
                           value={loadedWeight > 0 ? outputKg.toFixed(2) : ""}
                           readOnly
                           disabled
                         />
                       </div>
-                      <p className="text-xs text-gray-500 dark:text-gray-400 pb-2">
-                        Output = loaded weight − wastage − balance
+                      <p className="col-span-full text-xs text-gray-500 dark:text-gray-400">
+                        Roll wt = loaded weight − lam − slitter − trim − extrusion − printing − balance
                         {parent?.roll?.netweight != null
                           ? ` · loaded ${Number(parent.roll.netweight).toFixed(2)} kg`
                           : ""}
@@ -871,8 +1014,8 @@ export function SlittingPanel(props: SlittingPanelProps) {
                     <CardTitle>Select parent roll</CardTitle>
                     <CardDescription>
                       {slittingSelectedWo
-                        ? "Pick a roll from this work order to load into slitting."
-                        : "Pick a WIP Printing, Inspection, ECL, or Lamination roll to load into slitting."}
+                        ? "Pick a roll from this work order whose next operation is Slitting."
+                        : "Only rolls whose routing includes Slitting, and whose next operation is Slitting."}
                     </CardDescription>
                   </div>
                   <Button variant="ghost" size="sm" onClick={closeFloorSlittingParentPicker} className="h-8 w-8 p-0">
@@ -981,11 +1124,74 @@ export function SlittingPanel(props: SlittingPanelProps) {
                 </SelectContent>
               </Select>
             </ProducedRollEditField>
-            <ProducedRollEditField label="Wastage (kg)">
+            <ProducedRollEditField label="MC speed">
+              <NonNegativeDecimalInput
+                className={producedRollEditInputClassName}
+                value={slittingEditForm.mcSpeed}
+                onValueChange={(mcSpeed) => setSlittingEditForm((prev) => ({ ...prev, mcSpeed }))}
+              />
+            </ProducedRollEditField>
+            <ProducedRollEditField label="Size">
+              <NonNegativeDecimalInput
+                className={producedRollEditInputClassName}
+                value={slittingEditForm.size}
+                onValueChange={(size) => setSlittingEditForm((prev) => ({ ...prev, size }))}
+              />
+            </ProducedRollEditField>
+            <ProducedRollEditField label="GSM">
+              <NonNegativeDecimalInput
+                className={producedRollEditInputClassName}
+                value={slittingEditForm.gsm}
+                onValueChange={(gsm) => setSlittingEditForm((prev) => ({ ...prev, gsm }))}
+              />
+            </ProducedRollEditField>
+            <ProducedRollEditField label="No. of rolls">
+              <NonNegativeDecimalInput
+                className={producedRollEditInputClassName}
+                value={slittingEditForm.noOfRolls}
+                onValueChange={(noOfRolls) => setSlittingEditForm((prev) => ({ ...prev, noOfRolls }))}
+              />
+            </ProducedRollEditField>
+            <ProducedRollEditField label="Prod mtr">
+              <NonNegativeDecimalInput
+                className={producedRollEditInputClassName}
+                value={slittingEditForm.meter}
+                onValueChange={(meter) => setSlittingEditForm((prev) => ({ ...prev, meter }))}
+              />
+            </ProducedRollEditField>
+            <ProducedRollEditField label="Lam wastage (kg)">
+              <NonNegativeDecimalInput
+                className={producedRollEditInputClassName}
+                value={slittingEditForm.laminationWastage}
+                onValueChange={(laminationWastage) => setSlittingEditForm((prev) => ({ ...prev, laminationWastage }))}
+              />
+            </ProducedRollEditField>
+            <ProducedRollEditField label="Slitter wastage (kg)">
+              <NonNegativeDecimalInput
+                className={producedRollEditInputClassName}
+                value={slittingEditForm.slitterWastage}
+                onValueChange={(slitterWastage) => setSlittingEditForm((prev) => ({ ...prev, slitterWastage }))}
+              />
+            </ProducedRollEditField>
+            <ProducedRollEditField label="Trim wastage (kg)">
               <NonNegativeDecimalInput
                 className={producedRollEditInputClassName}
                 value={slittingEditForm.trimWastage}
                 onValueChange={(trimWastage) => setSlittingEditForm((prev) => ({ ...prev, trimWastage }))}
+              />
+            </ProducedRollEditField>
+            <ProducedRollEditField label="Extrusion wastage (kg)">
+              <NonNegativeDecimalInput
+                className={producedRollEditInputClassName}
+                value={slittingEditForm.eclWastage}
+                onValueChange={(eclWastage) => setSlittingEditForm((prev) => ({ ...prev, eclWastage }))}
+              />
+            </ProducedRollEditField>
+            <ProducedRollEditField label="Printing wastage (kg)">
+              <NonNegativeDecimalInput
+                className={producedRollEditInputClassName}
+                value={slittingEditForm.printedWastage}
+                onValueChange={(printedWastage) => setSlittingEditForm((prev) => ({ ...prev, printedWastage }))}
               />
             </ProducedRollEditField>
             <ProducedRollEditField label="Balance (kg)">
@@ -995,12 +1201,12 @@ export function SlittingPanel(props: SlittingPanelProps) {
                 onValueChange={(balanceweight) => setSlittingEditForm((prev) => ({ ...prev, balanceweight }))}
               />
             </ProducedRollEditField>
-            <ProducedRollEditField label="Output (kg)">
+            <ProducedRollEditField label="Roll wt (kg)">
               <Input
                 className={producedRollEditInputClassName}
                 value={slittingOutputKg(
                   producedInputWeight(slittingEditRoll),
-                  slittingEditForm.trimWastage,
+                  slittingWasteTotal(slittingEditForm),
                   slittingEditForm.balanceweight
                 ).toFixed(2)}
                 readOnly
@@ -1020,11 +1226,17 @@ export function SlittingPanel(props: SlittingPanelProps) {
                 if (!roll?.id) return
                 const trimWastage = parseNonNegativeDecimal(slittingEditForm.trimWastage) ?? 0
                 const balance = parseNonNegativeDecimal(slittingEditForm.balanceweight) ?? 0
+                const wasteKg = slittingWasteTotal(slittingEditForm)
                 const netweight = slittingOutputKg(
                   producedInputWeight(roll),
-                  slittingEditForm.trimWastage,
+                  wasteKg,
                   slittingEditForm.balanceweight
                 )
+                const size = parseNonNegativeDecimal(slittingEditForm.size)
+                const gsm = parseNonNegativeDecimal(slittingEditForm.gsm)
+                const mcSpeed = parseNonNegativeDecimal(slittingEditForm.mcSpeed)
+                const meter = parseNonNegativeDecimal(slittingEditForm.meter)
+                const noOfRolls = Math.round(parseNonNegativeDecimal(slittingEditForm.noOfRolls) ?? 1)
                 if (netweight <= 0) {
                   setSlittingCreateChildMessage(
                     "Output must be greater than zero. Wastage and balance are using the whole loaded roll."
@@ -1036,9 +1248,18 @@ export function SlittingPanel(props: SlittingPanelProps) {
                   await updateProducedRoll(roll.id, {
                     netweight,
                     grossweight: netweight,
-                    wastage: trimWastage,
+                    wastage: wasteKg,
                     trimWastage,
+                    laminationWastage: parseNonNegativeDecimal(slittingEditForm.laminationWastage) ?? 0,
+                    slitterWastage: parseNonNegativeDecimal(slittingEditForm.slitterWastage) ?? 0,
+                    eclWastage: parseNonNegativeDecimal(slittingEditForm.eclWastage) ?? 0,
+                    printedWastage: parseNonNegativeDecimal(slittingEditForm.printedWastage) ?? 0,
                     balanceWeight: balance,
+                    size: size ?? null,
+                    meter: meter ?? null,
+                    gsm: gsm ?? null,
+                    mcSpeed: mcSpeed ?? null,
+                    noOfCuts: noOfRolls >= 1 ? noOfRolls : 1,
                     operatorName: slittingEditForm.operatorName.trim() || null,
                     shift: slittingEditForm.shift.trim() || null,
                   })

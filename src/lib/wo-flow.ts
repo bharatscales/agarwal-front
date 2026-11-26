@@ -57,6 +57,36 @@ export function isAllowedWipStage(
   return allowed.includes(normalizeRollStage(stage))
 }
 
+const OPERATIONS_BEFORE_SLITTING = [
+  { operation: "Printing", stage: "wip_printed" },
+  { operation: "Inspection", stage: "wip_inspection" },
+  { operation: "ECL", stage: "wip_ecl" },
+  { operation: "Lamination", stage: "wip_lamination" },
+] as const
+
+/** Stage a roll must already be in for Slitting to be its next operation.
+ *  An empty routing means every track stage applies. Returns null when
+ *  Slitting is skipped or is not on the item routing.
+ */
+export function slittingParentStage(
+  skipped: string[] | null | undefined,
+  routing: { operation: string }[] | null | undefined
+): string | null {
+  const routingNames = (routing ?? []).map((step) => step.operation).filter(Boolean)
+  const skippedSet = new Set(normalizeSkippedOperations(skipped))
+  const required = (operation: string) => {
+    if (skippedSet.has(operation)) return false
+    if (routingNames.length > 0 && !routingNames.includes(operation)) return false
+    return true
+  }
+  if (!required("Slitting")) return null
+  for (let index = OPERATIONS_BEFORE_SLITTING.length - 1; index >= 0; index -= 1) {
+    const step = OPERATIONS_BEFORE_SLITTING[index]
+    if (required(step.operation)) return step.stage
+  }
+  return null
+}
+
 export function wipStageLabel(stage: string | null | undefined): string {
   const s = normalizeRollStage(stage)
   if (s === "wip_printed") return "WIP Printing"

@@ -37,6 +37,7 @@ import {
   allowedWipStagesForDept,
   isAllowedWipStage,
   isOperationSkipped,
+  slittingParentStage,
   wipStageLabel,
   type FloorSkipOperation,
 } from "@/lib/wo-flow"
@@ -47,7 +48,6 @@ import {
   getRollsStockByWorkOrder,
   getRollByBarcode,
   getWorkOrderByRollBarcode,
-  getAllRollsStock,
   getEveryRollsStock,
 } from "@/lib/rolls-stock-api"
 import { getAllMachines } from "@/lib/machine-api"
@@ -103,15 +103,6 @@ async function fetchAvailableRmFilmRolls() {
   return rolls.filter((r) => !r.consumed && !r.issued)
 }
 
-async function fetchAvailableWipRolls(stages: string[]) {
-  const unique = [...new Set(stages)]
-  const results = await Promise.allSettled(
-    unique.map((stage) => getAllRollsStock(0, 500, false, stage))
-  )
-  const rolls = results.flatMap((result) => (result.status === "fulfilled" ? result.value : []))
-  return rolls.filter((r) => !r.consumed && !r.issued)
-}
-
 async function fetchAvailableWipRollsForWorkOrder(workOrderId: number, stages: string[]) {
   const byId = new Map<number, RollsStockRow>()
   for (const stage of [...new Set(stages)]) {
@@ -131,6 +122,51 @@ async function fetchAvailableWipRollsForWorkOrder(workOrderId: number, stages: s
     }
   }
   return [...byId.values()].filter((r) => !r.consumed && !r.issued)
+}
+
+async function fetchRollsReadyForSlitting(workOrders: WorkOrderMaster[]) {
+  const targets = workOrders.flatMap((wo) => {
+    if (wo.status === "completed" || wo.status === "cancelled") return []
+    const stage = slittingParentStage(wo.skippedOperations, wo.itemRouting)
+    return stage ? [{ id: wo.id, stage }] : []
+  })
+  const batches = await Promise.all(
+    targets.map(({ id, stage }) => fetchAvailableWipRollsForWorkOrder(id, [stage]))
+  )
+  const byId = new Map<number, RollsStockRow>()
+  for (const rolls of batches) {
+    for (const roll of rolls) byId.set(roll.id, roll)
+  }
+  return [...byId.values()]
+}
+
+async function workOrdersWithSlittingNext() {
+  const [allWos, availability] = await Promise.all([
+    getAllWorkOrders(0, 500),
+    getFloorAvailability("Slitting"),
+  ])
+  const stagesByWo = new Map(availability.available.map((row) => [row.workOrderId, new Set(row.stages)]))
+  return allWos.filter((wo) => {
+    if (wo.status === "completed" || wo.status === "cancelled") return false
+    const stage = slittingParentStage(wo.skippedOperations, wo.itemRouting)
+    return Boolean(stage && stagesByWo.get(wo.id)?.has(stage))
+  })
+}
+
+async function loadSlittingWorkOrders() {
+  const [allWos, availability] = await Promise.all([
+    getAllWorkOrders(0, 500),
+    getFloorAvailability("Slitting"),
+  ])
+  const stagesByWo = new Map(availability.available.map((row) => [row.workOrderId, new Set(row.stages)]))
+  const loaded = new Set(availability.loadedWorkOrderIds)
+  return allWos.filter((wo) => {
+    if (wo.status === "completed" || wo.status === "cancelled") return false
+    if (isOperationSkipped(wo.skippedOperations, "Slitting")) return false
+    if (loaded.has(wo.id)) return true
+    const stage = slittingParentStage(wo.skippedOperations, wo.itemRouting)
+    return Boolean(stage && stagesByWo.get(wo.id)?.has(stage))
+  })
 }
 
 async function loadVisibleDepartmentWorkOrders(operation: FloorSkipOperation) {
@@ -1883,10 +1919,14 @@ export default function Home() {
         setFloorSlittingBarcodeError("Slitting was skipped for this work order.")
         return
       }
-      const allowed = allowedWipStagesForDept("Slitting", wo.skippedOperations)
-      if (!isAllowedWipStage(roll.stage, allowed)) {
+      const readyStage = slittingParentStage(wo.skippedOperations, wo.itemRouting)
+      if (!readyStage) {
+        setFloorSlittingBarcodeError("Slitting is not in this item's routing.")
+        return
+      }
+      if (!isAllowedWipStage(roll.stage, [readyStage])) {
         setFloorSlittingBarcodeError(
-          `This work order needs a ${wipStageLabel(allowed[0])} roll for Slitting.`
+          `This roll is not ready for slitting. Next slitting input must be a ${wipStageLabel(readyStage)} roll.`
         )
         return
       }
@@ -1920,18 +1960,16 @@ export default function Home() {
     setFloorSlittingParentRollsError(null)
     setFloorSlittingParentRolls([])
     try {
-      const stages = slittingSelectedWo
-        ? allowedWipStagesForDept("Slitting", slittingSelectedWo.skippedOperations)
-        : ["wip_lamination", "wip_ecl", "wip_inspection", "wip_printed"]
-      const filtered = slittingSelectedWo
-        ? await fetchAvailableWipRollsForWorkOrder(slittingSelectedWo.id, stages)
-        : await fetchAvailableWipRolls(stages)
-      setFloorSlittingParentRolls(filtered as RollsStockRow[])
+      const workOrders = slittingSelectedWo
+        ? [slittingSelectedWo]
+        : await workOrdersWithSlittingNext()
+      const filtered = await fetchRollsReadyForSlitting(workOrders)
+      setFloorSlittingParentRolls(filtered)
       if (filtered.length === 0) {
         setFloorSlittingParentRollsError(
           slittingSelectedWo
-            ? `No available ${stages.map((s) => wipStageLabel(s)).join(" or ")} rolls found for this work order. Try scanning a barcode instead.`
-            : `No available ${stages.map((s) => wipStageLabel(s)).join(" or ")} rolls found. Try scanning a barcode instead.`
+            ? "No roll on this work order is ready for slitting. Slitting must be in the item routing and be the roll's next operation."
+            : "No rolls are ready for slitting. A roll is listed only when Slitting is in its routing and is the next operation."
         )
       }
     } catch {
@@ -2120,7 +2158,7 @@ export default function Home() {
       setSlittingLoading(true)
       setSlittingError(null)
       try {
-        const visibleSlitting = await loadVisibleDepartmentWorkOrders("Slitting")
+        const visibleSlitting = await loadSlittingWorkOrders()
         if (cancelled) return
         setSlittingWorkOrders(visibleSlitting)
         restorePendingWorkOrder("slitting", visibleSlitting, setSlittingSelectedWo, () =>
@@ -2607,7 +2645,16 @@ export default function Home() {
                     roll: first.roll,
                     parent: { gradeId: parent.gradeId },
                     micron: first.roll.micron != null ? String(first.roll.micron) : "",
+                    size: first.roll.size != null ? String(first.roll.size) : "",
+                    gsm: "",
+                    mcSpeed: "",
+                    noOfRolls: "1",
+                    meter: "",
                     trimWastage: "0",
+                    laminationWastage: "0",
+                    slitterWastage: "0",
+                    eclWastage: "0",
+                    printedWastage: "0",
                     wastage: "0",
                     balanceweight: "",
                     operatorName: "",

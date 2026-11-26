@@ -512,7 +512,16 @@ export type ConsumeSlittingRollPayload = {
   itemId: number
   micron?: number
   gradeId?: number
+  size?: number
+  meter?: number
+  gsm?: number
+  mcSpeed?: number
+  noOfCuts?: number
   trimWastage?: number
+  laminationWastage?: number
+  slitterWastage?: number
+  eclWastage?: number
+  printedWastage?: number
   wastage?: number
   balanceWeight?: number
   operatorName?: string
@@ -533,7 +542,16 @@ export const consumeSlittingRoll = async (
       item_id: payload.itemId,
       micron: payload.micron,
       grade_id: payload.gradeId ?? undefined,
+      size: payload.size ?? undefined,
+      meter: payload.meter ?? undefined,
+      gsm: payload.gsm ?? undefined,
+      mc_speed: payload.mcSpeed ?? undefined,
+      no_of_cuts: payload.noOfCuts ?? undefined,
       trim_wastage: payload.trimWastage ?? undefined,
+      lamination_wastage: payload.laminationWastage ?? undefined,
+      slitter_wastage: payload.slitterWastage ?? undefined,
+      ecl_wastage: payload.eclWastage ?? undefined,
+      printed_wastage: payload.printedWastage ?? undefined,
       wastage: payload.wastage,
       balance_weight: payload.balanceWeight ?? 0,
       operator_name: payload.operatorName || undefined,
@@ -580,6 +598,8 @@ export type UpdateProducedRollPayload = {
   eclWastage?: number | null
   laminationWastage?: number | null
   slitterWastage?: number | null
+  gsm?: number | null
+  mcSpeed?: number | null
   coilRewinding?: number | null
   slitDirection?: string | null
   coreSize?: number | null
@@ -626,6 +646,8 @@ export const updateProducedRoll = async (
   if ("eclWastage" in payload) body.ecl_wastage = payload.eclWastage
   if ("laminationWastage" in payload) body.lamination_wastage = payload.laminationWastage
   if ("slitterWastage" in payload) body.slitter_wastage = payload.slitterWastage
+  if ("gsm" in payload) body.gsm = payload.gsm
+  if ("mcSpeed" in payload) body.mc_speed = payload.mcSpeed
   if ("coilRewinding" in payload) body.coil_rewinding = payload.coilRewinding
   if ("slitDirection" in payload) body.slit_direction = payload.slitDirection
   if ("coreSize" in payload) body.core_size = payload.coreSize

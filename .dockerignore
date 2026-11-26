@@ -1,0 +1,10 @@
+node_modules
+dist
+dist-ssr
+.git
+.cursor
+.agent
+*.local
+.env
+.env.*
+*.log
