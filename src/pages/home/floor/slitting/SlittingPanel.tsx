@@ -586,7 +586,7 @@ export function SlittingPanel(props: SlittingPanelProps) {
               Barcode (parent roll)
             </Label>
             <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">
-              {slittingSelectedWo ? "Scan a WIP Printing roll from this work order. Slitting must be in its routing." : "Scan a WIP Printing roll whose routing includes Slitting."}
+              {slittingSelectedWo ? "Scan a roll from this work order. Steps after printing must be skipped or complete." : "Scan a roll whose routing includes Slitting, once the steps after printing are skipped or complete."}
             </p>
             <div className="flex flex-wrap items-center gap-2 max-w-2xl">
               <div className="relative min-w-[min(100%,18rem)] flex-1">
@@ -1015,8 +1015,8 @@ export function SlittingPanel(props: SlittingPanelProps) {
                     <CardTitle>Select parent roll</CardTitle>
                     <CardDescription>
                       {slittingSelectedWo
-                        ? "Pick a WIP Printing roll from this work order. Slitting must be in its routing."
-                        : "Only rolls whose routing includes Slitting, and whose printing is complete."}
+                        ? "Pick a roll from this work order. Steps after printing must be skipped or complete."
+                        : "Only rolls whose routing includes Slitting, and whose steps after printing are skipped or already complete."}
                     </CardDescription>
                   </div>
                   <Button variant="ghost" size="sm" onClick={closeFloorSlittingParentPicker} className="h-8 w-8 p-0">

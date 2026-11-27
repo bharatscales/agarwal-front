@@ -1926,7 +1926,7 @@ export default function Home() {
       }
       if (!isAllowedWipStage(roll.stage, [readyStage])) {
         setFloorSlittingBarcodeError(
-          "This roll is not ready for slitting. Printing must be complete, and the roll must still be a WIP Printing roll."
+          `This roll is not ready for slitting. The steps after printing must be skipped or complete, so the roll must be a ${wipStageLabel(readyStage)} roll.`
         )
         return
       }
@@ -1968,8 +1968,8 @@ export default function Home() {
       if (filtered.length === 0) {
         setFloorSlittingParentRollsError(
           slittingSelectedWo
-            ? "No roll on this work order is ready for slitting. Slitting must be in the item routing, and printing must be complete."
-            : "No rolls are ready for slitting. A roll is listed only when Slitting is in its routing and printing is complete."
+            ? "No roll on this work order is ready for slitting. Slitting must be required, and every later step in the routing must be skipped or complete."
+            : "No rolls are ready for slitting. Slitting must be in the routing, and every step after printing must be skipped or complete."
         )
       }
     } catch {
