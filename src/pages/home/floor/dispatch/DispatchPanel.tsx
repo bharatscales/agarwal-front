@@ -125,9 +125,9 @@ export function DispatchPanel() {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-gray-600 dark:text-gray-400">
-          Rolls produced by slitting, waiting here until dispatch.
-        </p>
+        <h2 className="text-sm font-semibold text-gray-800 dark:text-gray-100">
+          Produced rolls
+        </h2>
         <Button type="button" variant="outline" size="sm" onClick={load} disabled={loading}>
           <RefreshCw className="h-4 w-4 mr-2" />
           Refresh
@@ -160,7 +160,7 @@ export function DispatchPanel() {
       ) : error ? (
         <p className="text-sm text-red-500">{error}</p>
       ) : rolls.length === 0 ? (
-        <p className="text-sm text-gray-500 dark:text-gray-400">No slit rolls waiting for dispatch.</p>
+        <p className="text-sm text-gray-500 dark:text-gray-400">No produced rolls.</p>
       ) : (
         <DataTable columns={columns} data={rolls} scrollable scrollHeight="calc(100dvh - 16rem)" size="xs" />
       )}

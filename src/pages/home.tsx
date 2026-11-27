@@ -3351,12 +3351,7 @@ export default function Home() {
             <ArrowLeft className="h-4 w-4" />
             Home
           </Button>
-          <div>
-            <h1 className="text-xl font-bold">Dispatch</h1>
-            <p className="text-sm text-gray-600 dark:text-gray-400">
-              Produced rolls ready for dispatch
-            </p>
-          </div>
+          <h1 className="text-xl font-bold">Dispatch</h1>
         </div>
         <DispatchPanel />
       </div>
