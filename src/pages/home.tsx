@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react"
+import { type ColumnDef } from "@tanstack/react-table"
 import { ArrowLeft } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 
@@ -33,6 +34,7 @@ import {
   type WorkOrderTrack,
 } from "@/lib/work-order-api"
 import type { WorkOrderMaster } from "@/components/columns/work-order-columns"
+import { getItemBom, specsFromFgBom } from "@/lib/item-api"
 import {
   allowedWipStagesForDept,
   isAllowedWipStage,
@@ -124,14 +126,36 @@ async function fetchAvailableWipRollsForWorkOrder(workOrderId: number, stages: s
   return [...byId.values()].filter((r) => !r.consumed && !r.issued)
 }
 
+async function finalGsmForItems(itemIds: number[]) {
+  const unique = [...new Set(itemIds)]
+  const entries = await Promise.all(
+    unique.map(async (itemId) => {
+      try {
+        const total = Number(specsFromFgBom(await getItemBom(itemId)).totalGsm)
+        return [itemId, Number.isFinite(total) && total > 0 ? total : null] as const
+      } catch {
+        return [itemId, null] as const
+      }
+    })
+  )
+  return new Map(entries)
+}
+
 async function fetchRollsReadyForSlitting(workOrders: WorkOrderMaster[]) {
   const targets = workOrders.flatMap((wo) => {
     if (wo.status === "completed" || wo.status === "cancelled") return []
     const stage = slittingParentStage(wo.skippedOperations, wo.itemRouting)
-    return stage ? [{ id: wo.id, stage }] : []
+    return stage ? [{ id: wo.id, itemId: wo.itemId ?? null, stage }] : []
   })
+  const gsmByItem = await finalGsmForItems(
+    targets.flatMap((target) => (target.itemId != null ? [target.itemId] : []))
+  )
   const batches = await Promise.all(
-    targets.map(({ id, stage }) => fetchAvailableWipRollsForWorkOrder(id, [stage]))
+    targets.map(async ({ id, itemId, stage }) => {
+      const rolls = await fetchAvailableWipRollsForWorkOrder(id, [stage])
+      const finalGsm = itemId != null ? gsmByItem.get(itemId) ?? null : null
+      return rolls.map((roll) => ({ ...roll, finalGsm }))
+    })
   )
   const byId = new Map<number, RollsStockRow>()
   for (const rolls of batches) {
@@ -908,8 +932,26 @@ export default function Home() {
   const [floorSlittingParentRollsError, setFloorSlittingParentRollsError] = useState<string | null>(null)
 
   const floorSlittingParentStockColumns = useMemo(
-    () => [
-      ...getRollsStockColumns({ variant: "wip" }),
+    () => {
+      const columns: ColumnDef<RollsStockRow>[] = [...getRollsStockColumns({ variant: "wip" })]
+      const micronIndex = columns.findIndex(
+        (column) => "accessorKey" in column && column.accessorKey === "micron"
+      )
+      const finalGsmColumn: ColumnDef<RollsStockRow> = {
+        accessorKey: "finalGsm",
+        header: ({ column }) => (
+          <ColumnHeader title="Final GSM" column={column} placeholder="Filter final GSM..." />
+        ),
+        cell: ({ row }) => (
+          <div className="text-sm">
+            {row.original.finalGsm != null ? Number(row.original.finalGsm).toFixed(2) : "-"}
+          </div>
+        ),
+        filterFn: includesStringFilterFn,
+      }
+      columns.splice(micronIndex >= 0 ? micronIndex + 1 : columns.length, 0, finalGsmColumn)
+      return [
+      ...columns,
       {
         accessorKey: "stage",
         header: ({ column }: { column: any }) => (
@@ -934,7 +976,8 @@ export default function Home() {
           <div className="text-sm font-mono">{row.original.barcode || "-"}</div>
         ),
       },
-    ],
+      ]
+    },
     []
   )
 

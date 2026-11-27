@@ -27,6 +27,8 @@ export type RollsStockRow = {
   issuedAt: string | null
   stage?: string | null
   consumed?: boolean
+  /** Finished-item BOM total, shown on the slitting parent picker. */
+  finalGsm?: number | null
 }
 
 const formatInvoiceDate = (invoiceDate?: string | null) => {
