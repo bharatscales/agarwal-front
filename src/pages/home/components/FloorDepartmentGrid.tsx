@@ -10,7 +10,7 @@ export function FloorDepartmentGrid({ onSelect }: FloorDepartmentGridProps) {
       <h2 className="text-base font-semibold text-gray-700 dark:text-gray-300">
         Departments
       </h2>
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 max-w-4xl">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-6 max-w-6xl">
         {floorDepartmentBlocks.map(({ id, label, icon: Icon }) => (
           <button
             key={id}

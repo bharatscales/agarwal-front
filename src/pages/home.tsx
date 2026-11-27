@@ -78,6 +78,7 @@ import {
   PRODUCED_ROLL_DELETE_CONFIRM,
   ProducedRollRowActions,
 } from "./home/floor/produced-roll-actions"
+import { DispatchPanel } from "./home/floor/dispatch/DispatchPanel"
 import { SlittingPanel } from "./home/floor/slitting/SlittingPanel"
 import { usePrinterStatus } from "./home/hooks/usePrinterStatus"
 import { useRoleFlags } from "./home/hooks/useRoleFlags"
@@ -241,6 +242,7 @@ export default function Home() {
     connectScale,
   } = useScaleConnection()
   const [floorView, setFloorView] = useState<FloorDepartmentId | null>(() => readFloorView())
+  const [homeDispatchOpen, setHomeDispatchOpen] = useState(false)
   const pendingWorkOrderIds = useRef(readSelectedWorkOrderIds())
   const selectedWorkOrderIdRef = useRef<Partial<Record<FloorDepartmentId, number | null>>>({})
   const [printingWorkOrders, setPrintingWorkOrders] = useState<WorkOrderMaster[]>([])
@@ -2982,7 +2984,7 @@ export default function Home() {
             <FloorDepartmentGrid onSelect={setFloorView} />
           ) : (
             /* In-place page for selected department (title bar and bottom bar unchanged) */
-            <div className={(floorView === "printing" || floorView === "inspection" || floorView === "ecl" || floorView === "lamination" || floorView === "slitting") ? "space-y-4 w-full" : "space-y-4 max-w-4xl"}>
+            <div className={(floorView === "printing" || floorView === "inspection" || floorView === "ecl" || floorView === "lamination" || floorView === "slitting" || floorView === "dispatch") ? "space-y-4 w-full" : "space-y-4 max-w-4xl"}>
                 {(floorView === "printing" && printingSelectedWo) ||
                 (floorView === "inspection" && inspectionSelectedWo) ||
                 (floorView === "ecl" && eclSelectedWo) ||
@@ -3276,6 +3278,8 @@ export default function Home() {
                     unloadFloorLoadedRoll={unloadFloorLoadedRoll}
                     onSkipWorkOrder={skipLaminationWorkOrder}
                   />
+                ) : floorView === "dispatch" ? (
+                  <DispatchPanel />
                 ) : floorView === "slitting" ? (
                   <SlittingPanel
                     slittingSelectedWo={slittingSelectedWo}
@@ -3333,5 +3337,37 @@ export default function Home() {
     return <StockDashboard onNavigate={navigate} />
   }
 
-  return <GeneralDashboard isPrintingUser={isPrintingUser} onNavigate={navigate} />
+  if (homeDispatchOpen) {
+    return (
+      <div className="px-6 pt-6 pb-6 space-y-4">
+        <div className="flex items-center gap-3">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="gap-2 -ml-2"
+            onClick={() => setHomeDispatchOpen(false)}
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Home
+          </Button>
+          <div>
+            <h1 className="text-xl font-bold">Dispatch</h1>
+            <p className="text-sm text-gray-600 dark:text-gray-400">
+              Produced rolls ready for dispatch
+            </p>
+          </div>
+        </div>
+        <DispatchPanel />
+      </div>
+    )
+  }
+
+  return (
+    <GeneralDashboard
+      isPrintingUser={isPrintingUser}
+      onNavigate={navigate}
+      onOpenDispatch={() => setHomeDispatchOpen(true)}
+    />
+  )
 }

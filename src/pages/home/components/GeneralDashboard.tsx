@@ -4,9 +4,10 @@ import { homeActions } from "../constants"
 type GeneralDashboardProps = {
   isPrintingUser: boolean
   onNavigate: (path: string) => void
+  onOpenDispatch: () => void
 }
 
-export function GeneralDashboard({ isPrintingUser, onNavigate }: GeneralDashboardProps) {
+export function GeneralDashboard({ isPrintingUser, onNavigate, onOpenDispatch }: GeneralDashboardProps) {
   return (
     <div className="px-6 pt-2 pb-6">
       <div className="mb-6">
@@ -35,6 +36,10 @@ export function GeneralDashboard({ isPrintingUser, onNavigate }: GeneralDashboar
               variant="outline"
               className="h-24 flex flex-col items-center justify-center gap-2 text-base"
               onClick={() => {
+                if (label === "Dispatch") {
+                  onOpenDispatch()
+                  return
+                }
                 if (path) onNavigate(path)
               }}
             >

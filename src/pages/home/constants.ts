@@ -23,15 +23,16 @@ export const homeActions = [
   { label: "Dispatch", icon: Truck },
 ]
 
-export type FloorDepartmentId = "printing" | "inspection" | "lamination" | "ecl" | "slitting"
+export type FloorDepartmentId = "printing" | "inspection" | "lamination" | "ecl" | "slitting" | "dispatch"
 
-/** Distinct floor-panel accents: Printing blue, Inspection amber, ECL teal, Lamination violet, Slitting orange. */
+/** Distinct floor-panel accents: Printing blue, Inspection amber, ECL teal, Lamination violet, Slitting orange, Dispatch green. */
 export const floorDepartmentBlocks = [
   { id: "printing", label: "Printing", icon: Printer },
   { id: "inspection", label: "Inspection", icon: ClipboardCheck },
   { id: "ecl", label: "ECL", icon: Factory },
   { id: "lamination", label: "Lamination", icon: Layers },
   { id: "slitting", label: "Slitting", icon: Scissors },
+  { id: "dispatch", label: "Dispatch", icon: Truck },
 ] as const
 
 export const rmReportBlocks = [
