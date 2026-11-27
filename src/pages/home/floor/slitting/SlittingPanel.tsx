@@ -48,7 +48,8 @@ function slittingWasteTotal(source: {
   trimWastage?: unknown
   eclWastage?: unknown
   printedWastage?: unknown
-}) {
+} | null | undefined) {
+  if (!source) return 0
   const part = (value: unknown) => {
     if (typeof value === "number") return value > 0 ? value : 0
     return parseNonNegativeDecimal(String(value ?? "")) ?? 0
@@ -1204,11 +1205,15 @@ export function SlittingPanel(props: SlittingPanelProps) {
             <ProducedRollEditField label="Roll wt (kg)">
               <Input
                 className={producedRollEditInputClassName}
-                value={slittingOutputKg(
-                  producedInputWeight(slittingEditRoll),
-                  slittingWasteTotal(slittingEditForm),
-                  slittingEditForm.balanceweight
-                ).toFixed(2)}
+                value={
+                  slittingEditRoll
+                    ? slittingOutputKg(
+                        producedInputWeight(slittingEditRoll),
+                        slittingWasteTotal(slittingEditForm),
+                        slittingEditForm.balanceweight
+                      ).toFixed(2)
+                    : ""
+                }
                 readOnly
                 disabled
               />
