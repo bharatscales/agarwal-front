@@ -148,6 +148,7 @@ export function AppSidebar() {
   const [isReportsOpen, setIsReportsOpen] = useState(false);
   const [isRmReportsOpen, setIsRmReportsOpen] = useState(false);
   const [isWipReportsOpen, setIsWipReportsOpen] = useState(false);
+  const [isProductionReportsOpen, setIsProductionReportsOpen] = useState(false);
   const [isRmRollsStockOpen, setIsRmRollsStockOpen] = useState(false);
   const [isRmInkStockOpen, setIsRmInkStockOpen] = useState(false);
   const [isRmAdhesiveStockOpen, setIsRmAdhesiveStockOpen] = useState(false);
@@ -204,6 +205,10 @@ export function AppSidebar() {
     setIsWipReportsOpen(!isWipReportsOpen);
   };
 
+  const toggleProductionReports = () => {
+    setIsProductionReportsOpen(!isProductionReportsOpen);
+  };
+
   const toggleRmRollsStock = () => {
     setIsRmRollsStockOpen(!isRmRollsStockOpen);
   };
@@ -226,6 +231,7 @@ export function AppSidebar() {
       setIsReportsOpen(false);
       setIsRmReportsOpen(false);
       setIsWipReportsOpen(false);
+      setIsProductionReportsOpen(false);
       setIsRmRollsStockOpen(false);
       setIsRmInkStockOpen(false);
       setIsRmAdhesiveStockOpen(false);
@@ -247,8 +253,21 @@ export function AppSidebar() {
   useEffect(() => {
     if (location.pathname.startsWith("/manufacturing/reports/")) {
       setIsReportsOpen(true);
-      setIsRmReportsOpen(true);
-      setIsWipReportsOpen(true);
+      if (
+        location.pathname.includes("/wip-") ||
+        location.pathname.endsWith("/wip-all")
+      ) {
+        setIsWipReportsOpen(true);
+      }
+      if (location.pathname.includes("/production-")) {
+        setIsProductionReportsOpen(true);
+      }
+      if (
+        !location.pathname.includes("/wip-") &&
+        !location.pathname.includes("/production-")
+      ) {
+        setIsRmReportsOpen(true);
+      }
     }
   }, [location.pathname]);
 
@@ -851,6 +870,71 @@ export function AppSidebar() {
                           className="w-full pl-8"
                         >
                           <span>WIP Lamination</span>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    </div>
+                  )}
+                  <SidebarMenuItem>
+                    <SidebarMenuButton
+                      onClick={toggleProductionReports}
+                      className="w-full justify-between pl-6"
+                    >
+                      <div className="flex items-center">
+                        <BarChart3 className="h-4 w-4 mr-2" />
+                        <span>Production Report</span>
+                      </div>
+                      {isProductionReportsOpen ? (
+                        <ChevronDown className="h-4 w-4" />
+                      ) : (
+                        <ChevronRight className="h-4 w-4" />
+                      )}
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                  {isProductionReportsOpen && (
+                    <div className="ml-2 space-y-1">
+                      <SidebarMenuItem>
+                        <SidebarMenuButton
+                          isActive={location.pathname === "/manufacturing/reports/production-printing"}
+                          onClick={() => handleNavigation("/manufacturing/reports/production-printing")}
+                          className="w-full pl-8"
+                        >
+                          <span>Printing</span>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                      <SidebarMenuItem>
+                        <SidebarMenuButton
+                          isActive={location.pathname === "/manufacturing/reports/production-inspection"}
+                          onClick={() => handleNavigation("/manufacturing/reports/production-inspection")}
+                          className="w-full pl-8"
+                        >
+                          <span>Inspection</span>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                      <SidebarMenuItem>
+                        <SidebarMenuButton
+                          isActive={location.pathname === "/manufacturing/reports/production-ecl"}
+                          onClick={() => handleNavigation("/manufacturing/reports/production-ecl")}
+                          className="w-full pl-8"
+                        >
+                          <span>ECL</span>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                      <SidebarMenuItem>
+                        <SidebarMenuButton
+                          isActive={location.pathname === "/manufacturing/reports/production-lamination"}
+                          onClick={() => handleNavigation("/manufacturing/reports/production-lamination")}
+                          className="w-full pl-8"
+                        >
+                          <span>Lamination</span>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                      <SidebarMenuItem>
+                        <SidebarMenuButton
+                          isActive={location.pathname === "/manufacturing/reports/production-slitting"}
+                          onClick={() => handleNavigation("/manufacturing/reports/production-slitting")}
+                          className="w-full pl-8"
+                        >
+                          <span>Slitting</span>
                         </SidebarMenuButton>
                       </SidebarMenuItem>
                     </div>

@@ -22,6 +22,7 @@ import StockEntryItems from "./stock-entry-items"
 import StockEntryChemItems from "./stock-entry-chem-items"
 import Reports from "./reports"
 import WipReport from "./wip-report"
+import ProductionReport from "./production-report"
 import StockReport from "./stock-report"
 import RollIssuesReport from "./roll-issues-report"
 import InkStockReport from "./ink-stock-report"
@@ -279,6 +280,15 @@ export default function Layout() {
         }
         if (location.pathname === "/manufacturing/reports/wip-lamination") {
           return <WipReport />;
+        }
+        if (
+          location.pathname === "/manufacturing/reports/production-printing" ||
+          location.pathname === "/manufacturing/reports/production-inspection" ||
+          location.pathname === "/manufacturing/reports/production-ecl" ||
+          location.pathname === "/manufacturing/reports/production-lamination" ||
+          location.pathname === "/manufacturing/reports/production-slitting"
+        ) {
+          return <ProductionReport />;
         }
         return <Home />;
     }

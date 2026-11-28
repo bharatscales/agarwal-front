@@ -1,0 +1,344 @@
+import { useCallback, useEffect, useMemo, useState } from "react"
+import { useLocation } from "react-router-dom"
+import type { ColumnDef } from "@tanstack/react-table"
+import { RefreshCw } from "lucide-react"
+
+import { ColumnHeader } from "@/components/column-header"
+import { DataTable } from "@/components/data-table"
+import { Button } from "@/components/ui/button"
+import { includesStringFilterFn } from "@/lib/table-filter-utils"
+import {
+  getProductionReport,
+  type ProductionReportOperation,
+  type ProductionReportRow,
+} from "@/lib/production-report-api"
+
+type ModuleConfig = {
+  title: string
+  description: string
+  operation: ProductionReportOperation
+}
+
+function getConfigForPath(pathname: string): ModuleConfig {
+  if (pathname.endsWith("/production-inspection")) {
+    return {
+      title: "Inspection Production Report",
+      description: "Inspection job log: input, output, and wastage.",
+      operation: "Inspection",
+    }
+  }
+  if (pathname.endsWith("/production-ecl")) {
+    return {
+      title: "ECL Production Report",
+      description: "Extrusion coating production log.",
+      operation: "ECL",
+    }
+  }
+  if (pathname.endsWith("/production-lamination")) {
+    return {
+      title: "Lamination Production Report",
+      description: "Lamination production log with adhesive use.",
+      operation: "Lamination",
+    }
+  }
+  if (pathname.endsWith("/production-slitting")) {
+    return {
+      title: "Slitting Production Report",
+      description: "Slitting production log with wastage break-up.",
+      operation: "Slitting",
+    }
+  }
+  return {
+    title: "Printing Production Report",
+    description: "Printing production log with input, output, and wastage.",
+    operation: "Printing",
+  }
+}
+
+function displayValue(value: unknown) {
+  if (value == null || value === "") return "-"
+  return String(value)
+}
+
+function displayNumber(value: unknown, digits = 2) {
+  if (value == null || value === "") return "-"
+  const n = Number(value)
+  return Number.isNaN(n) ? "-" : n.toFixed(digits)
+}
+
+function displayMeter(value: unknown) {
+  if (value == null || value === "") return "-"
+  const n = Number(value)
+  return Number.isNaN(n) || n <= 0 ? "-" : String(Math.round(n))
+}
+
+function formatDate(value?: string | null) {
+  if (!value) return "-"
+  const d = new Date(value)
+  if (Number.isNaN(d.getTime())) return "-"
+  const day = String(d.getDate()).padStart(2, "0")
+  const month = String(d.getMonth() + 1).padStart(2, "0")
+  const year = d.getFullYear()
+  return `${day}.${month}.${year}`
+}
+
+function formatMonth(value?: string | null) {
+  if (!value) return "-"
+  const d = new Date(value)
+  if (Number.isNaN(d.getTime())) return "-"
+  return d.toLocaleString("en-US", { month: "long" }).toUpperCase()
+}
+
+function formatTime(value?: string | null) {
+  if (!value) return "-"
+  const d = new Date(value)
+  if (Number.isNaN(d.getTime())) return "-"
+  const hours = String(d.getHours()).padStart(2, "0")
+  const minutes = String(d.getMinutes()).padStart(2, "0")
+  return `${hours}:${minutes}`
+}
+
+function textCol(
+  id: string,
+  title: string,
+  accessor: (row: ProductionReportRow) => unknown
+): ColumnDef<ProductionReportRow> {
+  return {
+    id,
+    accessorFn: accessor,
+    header: ({ column }) => (
+      <ColumnHeader title={title} column={column} placeholder={`Filter ${title.toLowerCase()}...`} compact />
+    ),
+    cell: ({ row }) => <div className="text-xs whitespace-nowrap">{displayValue(accessor(row.original))}</div>,
+    filterFn: includesStringFilterFn,
+  }
+}
+
+function numCol(
+  id: string,
+  title: string,
+  accessor: (row: ProductionReportRow) => unknown,
+  digits = 2
+): ColumnDef<ProductionReportRow> {
+  return {
+    id,
+    accessorFn: accessor,
+    header: ({ column }) => (
+      <ColumnHeader title={title} column={column} placeholder={`Filter ${title.toLowerCase()}...`} compact />
+    ),
+    cell: ({ row }) => (
+      <div className="text-xs whitespace-nowrap tabular-nums">{displayNumber(accessor(row.original), digits)}</div>
+    ),
+    filterFn: includesStringFilterFn,
+  }
+}
+
+function printingColumns(): ColumnDef<ProductionReportRow>[] {
+  return [
+    textCol("date", "Date", (r) => formatDate(r.producedAt ?? r.startedAt)),
+    textCol("month", "Month", (r) => formatMonth(r.producedAt ?? r.startedAt)),
+    textCol("machine", "Machine", (r) => r.machineName),
+    textCol("operator", "Operator", (r) => r.operatorName),
+    textCol("batchNo", "Batch NO", (r) => r.woNumber),
+    textCol("jobName", "JOB NAME", (r) => r.itemName),
+    textCol("shift", "Shift", (r) => r.shift),
+    numCol("filmSize", "Film Size", (r) => r.size, 0),
+    numCol("mic", "Mic", (r) => r.micron, 0),
+    textCol("substrate", "Substrate", () => "-"),
+    numCol("inkGsm", "Ink GSM", (r) => r.inkGsm),
+    numCol("printInput", "Print Input", (r) => r.wipInputWeight ?? r.parentNetweight),
+    numCol("printOutput", "Print Output", (r) => r.netweight),
+    numCol("settingWastage", "Setting Westage", () => null),
+    numCol("plainWastage", "Plain Westage", (r) => r.plainWastage),
+    numCol("lamWest", "Lam West", (r) => r.laminationWastage),
+    numCol("inspWest", "Insp West", () => null),
+    textCol("remarks", "Remarks", (r) => r.remark),
+    textCol("actStart", "Act Start Time 1", (r) => formatTime(r.startedAt)),
+    textCol("actEnd", "Act end time 1", (r) => formatTime(r.finishedAt)),
+  ]
+}
+
+function inspectionColumns(): ColumnDef<ProductionReportRow>[] {
+  return [
+    textCol("date", "DATE", (r) => formatDate(r.producedAt ?? r.startedAt)),
+    textCol("month", "MONTH", (r) => formatMonth(r.producedAt ?? r.startedAt)),
+    textCol("machine", "Machine", (r) => r.machineName),
+    textCol("operator", "Operator", (r) => r.operatorName),
+    textCol("shift", "Shift", (r) => r.shift),
+    textCol("batchCode", "Batch Code", (r) => r.woNumber),
+    textCol("jobName", "Job Name", (r) => r.itemName),
+    numCol("printInput", "Print Input", (r) => r.wipInputWeight ?? r.parentNetweight),
+    numCol("printOutput", "Print Output", (r) => r.netweight),
+    numCol("wastage", "Wastage", (r) => r.wastage),
+    textCol("remark", "Remark", (r) => r.remark ?? r.wastageReason),
+    numCol("totalPrintOutput", "Total Print Output", (r) => r.netweight),
+  ]
+}
+
+function eclColumns(): ColumnDef<ProductionReportRow>[] {
+  return [
+    textCol("date", "Date", (r) => formatDate(r.producedAt ?? r.startedAt)),
+    textCol("month", "MONTH", (r) => formatMonth(r.producedAt ?? r.startedAt)),
+    textCol("machine", "Machine", (r) => r.machineName),
+    textCol("operator", "Operator", (r) => r.operatorName),
+    textCol("shift", "Shift", (r) => r.shift),
+    textCol("batch", "Batch", (r) => r.woNumber),
+    textCol("jobName", "Job Name", (r) => r.itemName),
+    numCol("size", "Size", (r) => r.size, 0),
+    numCol("mic", "Mic", (r) => r.micron, 0),
+    textCol("structure", "Structure", () => "-"),
+    numCol("gsm", "GSM", (r) => r.gsm),
+    textCol("section", "Section", () => "-"),
+    numCol("printInp", "Print Inp", (r) => r.wipInputWeight),
+    numCol("subs", "Subs", (r) => r.rmInputWeight),
+    numCol("ecl", "ECL", (r) => r.inkGsm),
+    numCol("eclWe", "ECL We", (r) => r.eclOutputWastage ?? r.eclWastage),
+    numCol("trimWes", "Trim Wes", (r) => r.trimWastage),
+    numCol("lump", "Lump", (r) => r.lumpsWastage),
+    numCol("plainWes", "Plain Wes", (r) => r.plainWastage),
+    numCol("printWestage", "Print Westage", (r) => r.printedWastage),
+  ]
+}
+
+function laminationColumns(): ColumnDef<ProductionReportRow>[] {
+  return [
+    textCol("date", "Date", (r) => formatDate(r.producedAt ?? r.startedAt)),
+    textCol("month", "MONTH", (r) => formatMonth(r.producedAt ?? r.startedAt)),
+    textCol("operator", "Operator", (r) => r.operatorName),
+    textCol("shift", "Shift", (r) => r.shift),
+    textCol("machine", "Machine", (r) => r.machineName),
+    textCol("jobCode", "Job Code", (r) => r.woNumber),
+    textCol("jobName", "Job Name", (r) => r.itemName),
+    textCol("ply", "PLY", () => "-"),
+    numCol("size", "SIZE", (r) => r.size, 0),
+    numCol("mic", "Mic", (r) => r.micron, 0),
+    textCol("structure", "Structure", () => "-"),
+    numCol("ncoUse", "NCO USE", (r) => r.adhesiveNco),
+    numCol("ohUse", "OH USE", (r) => r.adhesiveOh),
+    textCol("deshive", "DESHIVE U", () => "-"),
+    textCol("coatingGsm", "COATING GSM", () => "-"),
+    numCol("gsm", "GSM", (r) => r.gsm),
+    textCol("printEc", "Print/EC", () => "-"),
+    numCol("printInput", "Print Input", (r) => r.wipInputWeight),
+    numCol("secondLayer", "2nd Layer", (r) => r.rmInputWeight),
+    numCol("output", "Output", (r) => r.netweight),
+    numCol("printWastage", "Print Wastage", (r) => r.printedWastage),
+    numCol("plainWastage", "Plain Wastage", (r) => r.plainWastage),
+    numCol("eclW", "ECL W", (r) => r.eclWastage),
+    numCol("lamWastage", "Lam Wastage", (r) => r.laminationWastage),
+    {
+      id: "prodMeter",
+      accessorFn: (r) => r.meter,
+      header: ({ column }) => (
+        <ColumnHeader title="Prod Meter" column={column} placeholder="Filter prod meter..." compact />
+      ),
+      cell: ({ row }) => <div className="text-xs tabular-nums">{displayMeter(row.original.meter)}</div>,
+      filterFn: includesStringFilterFn,
+    },
+  ]
+}
+
+function slittingColumns(): ColumnDef<ProductionReportRow>[] {
+  return [
+    textCol("machine", "Machine", (r) => r.machineName),
+    textCol("operator", "Operator", (r) => r.operatorName),
+    textCol("shift", "Shift", (r) => r.shift),
+    textCol("batchCode", "Batch Code", (r) => r.woNumber),
+    textCol("jobName", "JOB Name", (r) => r.itemName),
+    numCol("mcSpeed", "MC Speed", (r) => r.mcSpeed, 0),
+    numCol("size", "Size", (r) => r.size, 0),
+    numCol("gsm", "GSM", (r) => r.gsm),
+    numCol("noOfRoll", "No. of Roll", (r) => r.noOfCuts, 0),
+    numCol("rollWt", "Roll Wt", (r) => r.netweight),
+    numCol("lamWastage", "Lam Wastage", (r) => r.laminationWastage),
+    numCol("slitterWastage", "Slitter Wastage", (r) => r.slitterWastage),
+    numCol("trimWastage", "Trim Wastage", (r) => r.trimWastage),
+    numCol("extrusion", "Extrusion", (r) => r.eclWastage),
+    numCol("printing", "Printing", (r) => r.printedWastage),
+    {
+      id: "prodMtr",
+      accessorFn: (r) => r.meter,
+      header: ({ column }) => (
+        <ColumnHeader title="Prod Mtr" column={column} placeholder="Filter prod mtr..." compact />
+      ),
+      cell: ({ row }) => <div className="text-xs tabular-nums">{displayMeter(row.original.meter)}</div>,
+      filterFn: includesStringFilterFn,
+    },
+  ]
+}
+
+function columnsForOperation(operation: ProductionReportOperation): ColumnDef<ProductionReportRow>[] {
+  switch (operation) {
+    case "Inspection":
+      return inspectionColumns()
+    case "ECL":
+      return eclColumns()
+    case "Lamination":
+      return laminationColumns()
+    case "Slitting":
+      return slittingColumns()
+    default:
+      return printingColumns()
+  }
+}
+
+export default function ProductionReport() {
+  const location = useLocation()
+  const { title, description, operation } = getConfigForPath(location.pathname)
+  const [rows, setRows] = useState<ProductionReportRow[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [tableKey, setTableKey] = useState(0)
+
+  const columns = useMemo(() => columnsForOperation(operation), [operation])
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const data = await getProductionReport(operation)
+      setRows(data)
+      setTableKey((key) => key + 1)
+    } catch {
+      setRows([])
+      setError("Failed to load production report.")
+    } finally {
+      setLoading(false)
+    }
+  }, [operation])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  return (
+    <div className="space-y-4 p-4 md:p-6">
+      <div className="flex items-start justify-between gap-3 flex-wrap">
+        <div>
+          <h1 className="text-xl font-bold">{title}</h1>
+          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">{description}</p>
+        </div>
+        <Button type="button" variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
+          <RefreshCw className="h-4 w-4 mr-2" />
+          Refresh
+        </Button>
+      </div>
+
+      {loading ? (
+        <p className="text-sm text-gray-500 dark:text-gray-400">Loading report…</p>
+      ) : error ? (
+        <p className="text-sm text-red-500">{error}</p>
+      ) : (
+        <DataTable
+          key={`${operation}-${tableKey}`}
+          columns={columns}
+          data={rows}
+          scrollable
+          scrollHeight="calc(100dvh - 12rem)"
+          size="xs"
+          showSelectionSummary={false}
+        />
+      )}
+    </div>
+  )
+}
