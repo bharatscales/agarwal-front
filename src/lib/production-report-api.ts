@@ -48,6 +48,7 @@ export type ProductionReportRow = {
   adhesiveNco: number | null
   ohPercent: number | null
   balanceWeight: number | null
+  structure: string | null
 }
 
 type ProductionReportResponse = {
@@ -91,6 +92,7 @@ type ProductionReportResponse = {
   adhesive_nco?: number | null
   oh_percent?: number | null
   balance_weight?: number | null
+  structure?: string | null
 }
 
 const mapRow = (row: ProductionReportResponse): ProductionReportRow => ({
@@ -134,6 +136,7 @@ const mapRow = (row: ProductionReportResponse): ProductionReportRow => ({
   adhesiveNco: row.adhesive_nco ?? null,
   ohPercent: row.oh_percent ?? null,
   balanceWeight: row.balance_weight ?? null,
+  structure: row.structure ?? null,
 })
 
 export const getProductionReport = async (operation: ProductionReportOperation) => {

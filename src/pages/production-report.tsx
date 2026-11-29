@@ -144,7 +144,7 @@ function printingColumns(): ColumnDef<ProductionReportRow>[] {
     textCol("shift", "Shift", (r) => r.shift),
     numCol("filmSize", "Film Size", (r) => r.size, 0),
     numCol("mic", "Mic", (r) => r.micron, 0),
-    textCol("substrate", "Substrate", () => "-"),
+    textCol("structure", "Structure", (r) => r.structure),
     numCol("inkGsm", "Ink GSM", (r) => r.inkGsm),
     numCol("printInput", "Print Input", (r) => r.wipInputWeight ?? r.parentNetweight),
     numCol("printOutput", "Print Output", (r) => r.netweight),
@@ -154,7 +154,7 @@ function printingColumns(): ColumnDef<ProductionReportRow>[] {
     numCol("inspWest", "Insp West", () => null),
     textCol("remarks", "Remarks", (r) => r.remark),
     textCol("actStart", "Act Start Time 1", (r) => formatTime(r.startedAt)),
-    textCol("actEnd", "Act end time 1", (r) => formatTime(r.finishedAt)),
+    textCol("actEnd", "Act end time 1", (r) => formatTime(r.finishedAt ?? r.producedAt)),
   ]
 }
 
