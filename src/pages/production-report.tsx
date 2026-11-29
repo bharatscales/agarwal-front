@@ -186,7 +186,7 @@ function eclColumns(): ColumnDef<ProductionReportRow>[] {
     textCol("jobName", "Job Name", (r) => r.itemName),
     numCol("size", "Size", (r) => r.size, 0),
     numCol("mic", "Mic", (r) => r.micron, 0),
-    textCol("structure", "Structure", () => "-"),
+    textCol("structure", "Structure", (r) => r.structure),
     numCol("gsm", "GSM", (r) => r.gsm),
     textCol("section", "Section", () => "-"),
     numCol("printInp", "Print Inp", (r) => r.wipInputWeight),
