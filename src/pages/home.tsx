@@ -803,6 +803,8 @@ export default function Home() {
       adhesiveOh: string
       adhesiveNco: string
       ohPercent: string
+      gsm: string
+      ply: string
     }>("lamination")
   )
   const [laminationFormCommittedForRollId, setLaminationFormCommittedForRollId] = useState<number | null>(null)
@@ -2618,6 +2620,8 @@ export default function Home() {
                   adhesiveOh: "",
                   adhesiveNco: "",
                   ohPercent: "",
+                  gsm: "",
+                  ply: "2",
                 }
               })
             }

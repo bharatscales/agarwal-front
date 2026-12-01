@@ -210,7 +210,7 @@ function laminationColumns(): ColumnDef<ProductionReportRow>[] {
     textCol("machine", "Machine", (r) => r.machineName),
     textCol("jobCode", "Job Code", (r) => r.woNumber),
     textCol("jobName", "Job Name", (r) => r.itemName),
-    textCol("ply", "PLY", () => "-"),
+    textCol("ply", "PLY", (r) => (r.ply != null ? String(r.ply) : null)),
     numCol("size", "SIZE", (r) => r.size, 0),
     numCol("mic", "Mic", (r) => r.micron, 0),
     textCol("structure", "Structure", () => "-"),
