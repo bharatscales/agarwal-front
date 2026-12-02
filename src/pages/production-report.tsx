@@ -7,6 +7,7 @@ import * as XLSX from "xlsx"
 import { ColumnHeader } from "@/components/column-header"
 import { DataTable } from "@/components/data-table"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { includesStringFilterFn } from "@/lib/table-filter-utils"
 import {
   getProductionReport,
@@ -166,11 +167,13 @@ function downloadProductionReportExcel(
   columns: ColumnDef<ProductionReportRow>[],
   rows: ProductionReportRow[]
 ) {
-  const exportCols = columns.map((col, index) => ({
-    title: col.meta?.exportTitle ?? col.id ?? `Column ${index + 1}`,
-    digits: col.meta?.exportDigits,
-    accessorFn: columnAccessorFn(col),
-  }))
+  const exportCols = columns
+    .filter((col) => col.id !== "select" && Boolean(col.meta?.exportTitle))
+    .map((col, index) => ({
+      title: col.meta?.exportTitle ?? col.id ?? `Column ${index + 1}`,
+      digits: col.meta?.exportDigits,
+      accessorFn: columnAccessorFn(col),
+    }))
   const sheetRows = rows.map((row, rowIndex) => {
     const out: Record<string, string | number> = {}
     for (const col of exportCols) {
@@ -323,25 +326,54 @@ function slittingColumns(): ColumnDef<ProductionReportRow>[] {
   ]
 }
 
+const selectColumn: ColumnDef<ProductionReportRow> = {
+  id: "select",
+  header: ({ table }) => (
+    <Checkbox
+      checked={
+        table.getIsAllPageRowsSelected() ||
+        (table.getIsSomePageRowsSelected() && "indeterminate")
+      }
+      onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+      aria-label="Select all"
+      className="translate-y-[1px]"
+    />
+  ),
+  cell: ({ row }) => (
+    <Checkbox
+      checked={row.getIsSelected()}
+      onCheckedChange={(value) => row.toggleSelected(!!value)}
+      aria-label="Select row"
+      className="translate-y-[1px]"
+    />
+  ),
+  enableSorting: false,
+  enableHiding: false,
+}
+
 function columnsForOperation(operation: ProductionReportOperation): ColumnDef<ProductionReportRow>[] {
-  switch (operation) {
-    case "Inspection":
-      return inspectionColumns()
-    case "ECL":
-      return eclColumns()
-    case "Lamination":
-      return laminationColumns()
-    case "Slitting":
-      return slittingColumns()
-    default:
-      return printingColumns()
-  }
+  const body = (() => {
+    switch (operation) {
+      case "Inspection":
+        return inspectionColumns()
+      case "ECL":
+        return eclColumns()
+      case "Lamination":
+        return laminationColumns()
+      case "Slitting":
+        return slittingColumns()
+      default:
+        return printingColumns()
+    }
+  })()
+  return [selectColumn, ...body]
 }
 
 export default function ProductionReport() {
   const location = useLocation()
   const { title, description, operation } = getConfigForPath(location.pathname)
   const [rows, setRows] = useState<ProductionReportRow[]>([])
+  const [selectedRows, setSelectedRows] = useState<ProductionReportRow[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [tableKey, setTableKey] = useState(0)
@@ -351,6 +383,9 @@ export default function ProductionReport() {
     () => title.replace(/\s+/g, "-").replace(/[^a-zA-Z0-9-_]/g, ""),
     [title]
   )
+  const handleSelectedRowsChange = useCallback((next: ProductionReportRow[]) => {
+    setSelectedRows(next)
+  }, [])
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -358,9 +393,11 @@ export default function ProductionReport() {
     try {
       const data = await getProductionReport(operation)
       setRows(data)
+      setSelectedRows([])
       setTableKey((key) => key + 1)
     } catch {
       setRows([])
+      setSelectedRows([])
       setError("Failed to load production report.")
     } finally {
       setLoading(false)
@@ -370,6 +407,8 @@ export default function ProductionReport() {
   useEffect(() => {
     void load()
   }, [load])
+
+  const exportRows = selectedRows.length > 0 ? selectedRows : rows
 
   return (
     <div className="space-y-4 p-4 md:p-6">
@@ -383,11 +422,11 @@ export default function ProductionReport() {
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => downloadProductionReportExcel(exportFileStem, columns, rows)}
-            disabled={loading || Boolean(error) || rows.length === 0}
+            onClick={() => downloadProductionReportExcel(exportFileStem, columns, exportRows)}
+            disabled={loading || Boolean(error) || exportRows.length === 0}
           >
             <Download className="h-4 w-4 mr-2" />
-            Download
+            {selectedRows.length > 0 ? `Download (${selectedRows.length})` : "Download"}
           </Button>
           <Button type="button" variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
             <RefreshCw className="h-4 w-4 mr-2" />
@@ -405,10 +444,11 @@ export default function ProductionReport() {
           key={`${operation}-${tableKey}`}
           columns={columns}
           data={rows}
+          getRowId={(row) => String(row.id)}
+          onSelectedRowsChange={handleSelectedRowsChange}
           scrollable
           scrollHeight="calc(100dvh - 12rem)"
           size="xs"
-          showSelectionSummary={false}
         />
       )}
     </div>

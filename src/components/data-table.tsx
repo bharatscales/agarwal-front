@@ -42,6 +42,8 @@ interface DataTableProps<TData, TValue> {
   onRowClick?: (row: TData) => void;
   getRowId?: (row: TData) => string;
   bulkActions?: (selectedRows: TData[]) => React.ReactNode;
+  /** Called whenever the filtered selected rows change. */
+  onSelectedRowsChange?: (selectedRows: TData[]) => void;
   /** When true, only one row can be selected at a time. */
   singleRowSelection?: boolean;
   /** When true, table body is scrollable and pagination is hidden. */
@@ -164,6 +166,7 @@ export function DataTable<TData, TValue>({
   onRowClick,
   getRowId,
   bulkActions,
+  onSelectedRowsChange,
   singleRowSelection = false,
   scrollable = false,
   /** Fits remaining viewport so the table scrolls, not the page. */
@@ -210,6 +213,12 @@ export function DataTable<TData, TValue>({
       rowSelection,
     },
   });
+
+  useEffect(() => {
+    if (!onSelectedRowsChange) return;
+    onSelectedRowsChange(table.getFilteredSelectedRowModel().rows.map((r) => r.original));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- notify on selection/filter/data changes only
+  }, [onSelectedRowsChange, rowSelection, data, columnFilters]);
 
   const handleScroll = useCallback(() => {
     if (!scrollable || !onLoadMore || isLoadingMore || !hasMore) return;
