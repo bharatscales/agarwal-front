@@ -872,6 +872,15 @@ export function AppSidebar() {
                           <span>WIP Lamination</span>
                         </SidebarMenuButton>
                       </SidebarMenuItem>
+                      <SidebarMenuItem>
+                        <SidebarMenuButton
+                          isActive={location.pathname === "/manufacturing/reports/wip-stock"}
+                          onClick={() => handleNavigation("/manufacturing/reports/wip-stock")}
+                          className="w-full pl-8"
+                        >
+                          <span>WIP STOCK</span>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
                     </div>
                   )}
                   <SidebarMenuItem>

@@ -198,6 +198,11 @@ function App() {
                 <Layout />
               </ProtectedRoute>
             } />
+            <Route path="/manufacturing/reports/wip-stock" element={
+              <ProtectedRoute>
+                <Layout />
+              </ProtectedRoute>
+            } />
             <Route path="/manufacturing/reports/production-printing" element={
               <ProtectedRoute>
                 <Layout />
