@@ -804,6 +804,7 @@ export default function Home() {
       adhesiveNco: string
       ohPercent: string
       gsm: string
+      coatingGsm: string
       ply: string
     }>("lamination")
   )
@@ -2621,6 +2622,7 @@ export default function Home() {
                   adhesiveNco: "",
                   ohPercent: "",
                   gsm: "",
+                  coatingGsm: "",
                   ply: "2",
                 }
               })

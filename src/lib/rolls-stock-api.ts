@@ -82,6 +82,7 @@ type RollsStockResponse = {
   mc_speed?: number | null
   gsm?: number | null
   ply?: number | null
+  coating_gsm?: number | null
   coil_rewinding?: number | null
   slit_direction?: string | null
   core_size?: number | null
@@ -154,6 +155,7 @@ const mapRollsStock = (rollsStock: RollsStockResponse) => ({
   mcSpeed: rollsStock.mc_speed ?? null,
   gsm: rollsStock.gsm ?? null,
   ply: rollsStock.ply ?? null,
+  coatingGsm: rollsStock.coating_gsm ?? null,
   coilRewinding: rollsStock.coil_rewinding ?? null,
   slitDirection: rollsStock.slit_direction ?? null,
   coreSize: rollsStock.core_size ?? null,

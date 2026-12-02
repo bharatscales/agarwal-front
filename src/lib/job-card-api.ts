@@ -315,6 +315,7 @@ export type AddPrintedRollPayload = {
   slitterWastage?: number | null
   gsm?: number | null
   ply?: number | null
+  coatingGsm?: number | null
   coilRewinding?: number | null
   slitDirection?: string | null
   coreSize?: number | null
@@ -460,6 +461,7 @@ export const addLaminationRoll = async (
       oh_percent: payload.ohPercent ?? undefined,
       gsm: payload.gsm ?? undefined,
       ply: payload.ply ?? undefined,
+      coating_gsm: payload.coatingGsm ?? undefined,
       grade_id: payload.gradeId ?? undefined,
       parent_roll_ids: payload.parentRollIds?.length ? payload.parentRollIds : undefined,
       parent_balance_weights: payload.parentBalanceWeights,
@@ -604,6 +606,7 @@ export type UpdateProducedRollPayload = {
   slitterWastage?: number | null
   gsm?: number | null
   ply?: number | null
+  coatingGsm?: number | null
   mcSpeed?: number | null
   coilRewinding?: number | null
   slitDirection?: string | null
@@ -653,6 +656,7 @@ export const updateProducedRoll = async (
   if ("slitterWastage" in payload) body.slitter_wastage = payload.slitterWastage
   if ("gsm" in payload) body.gsm = payload.gsm
   if ("ply" in payload) body.ply = payload.ply
+  if ("coatingGsm" in payload) body.coating_gsm = payload.coatingGsm
   if ("mcSpeed" in payload) body.mc_speed = payload.mcSpeed
   if ("coilRewinding" in payload) body.coil_rewinding = payload.coilRewinding
   if ("slitDirection" in payload) body.slit_direction = payload.slitDirection

@@ -217,7 +217,7 @@ function laminationColumns(): ColumnDef<ProductionReportRow>[] {
     numCol("ncoUse", "NCO USE", (r) => r.adhesiveNco),
     numCol("ohUse", "OH USE", (r) => r.adhesiveOh),
     textCol("deshive", "DESHIVE U", () => "-"),
-    textCol("coatingGsm", "COATING GSM", () => "-"),
+    numCol("coatingGsm", "COATING GSM", (r) => r.coatingGsm),
     numCol("gsm", "GSM", (r) => r.gsm),
     textCol("printEc", "Print/EC", () => "-"),
     numCol("printInput", "Print Input", (r) => r.wipInputWeight),

@@ -491,6 +491,7 @@ export function LaminationPanel(props: LaminationPanelProps) {
     adhesiveNco: "",
     ohPercent: "",
     gsm: "",
+    coatingGsm: "",
     ply: "2",
     operatorName: "",
     shift: "",
@@ -794,6 +795,7 @@ export function LaminationPanel(props: LaminationPanelProps) {
       adhesiveNco: roll.adhesiveNco != null ? String(roll.adhesiveNco) : "",
       ohPercent: roll.ohPercent != null ? String(roll.ohPercent) : "",
       gsm: roll.gsm != null ? String(roll.gsm) : "",
+      coatingGsm: roll.coatingGsm != null ? String(roll.coatingGsm) : "",
       ply: roll.ply === 1 || roll.ply === 2 ? String(roll.ply) : "2",
       operatorName: roll.operatorName ?? "",
       shift: roll.shift ?? "",
@@ -836,6 +838,7 @@ export function LaminationPanel(props: LaminationPanelProps) {
         adhesiveNco: parseNonNegativeDecimal(laminationEditForm.adhesiveNco),
         ohPercent: parseNonNegativeDecimal(laminationEditForm.ohPercent),
         gsm: parseNonNegativeDecimal(laminationEditForm.gsm),
+        coatingGsm: parseNonNegativeDecimal(laminationEditForm.coatingGsm),
         ply:
           laminationEditForm.ply === "1" || laminationEditForm.ply === "2"
             ? Number(laminationEditForm.ply)
@@ -1399,6 +1402,12 @@ export function LaminationPanel(props: LaminationPanelProps) {
                           rowSpan={2}
                           className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300 align-middle"
                         >
+                          Coating
+                        </th>
+                        <th
+                          rowSpan={2}
+                          className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300 align-middle"
+                        >
                           Ply
                         </th>
                         <th
@@ -1472,6 +1481,17 @@ export function LaminationPanel(props: LaminationPanelProps) {
                             onValueChange={(value) =>
                               setLaminationAddRollForm((prev: any) =>
                                 prev ? { ...prev, gsm: value } : prev
+                              )
+                            }
+                          />
+                        </td>
+                        <td className="py-1.5 px-2">
+                          <NonNegativeDecimalInput
+                            className="h-7 w-20 px-1.5 text-xs"
+                            value={laminationAddRollForm.coatingGsm ?? ""}
+                            onValueChange={(value) =>
+                              setLaminationAddRollForm((prev: any) =>
+                                prev ? { ...prev, coatingGsm: value } : prev
                               )
                             }
                           />
@@ -1692,6 +1712,7 @@ export function LaminationPanel(props: LaminationPanelProps) {
                 const adhesiveNco = parseNonNegativeDecimal(form.adhesiveNco || "") ?? undefined
                 const ohPercent = parseNonNegativeDecimal(form.ohPercent || "") ?? undefined
                 const finalGsm = parseNonNegativeDecimal(form.gsm || "") ?? undefined
+                const coatingGsm = parseNonNegativeDecimal(form.coatingGsm || "") ?? undefined
                 const plyValue = form.ply === "1" || form.ply === "2" ? Number(form.ply) : 2
                 const wipWastage = parseNonNegativeDecimal(form.wipWastage || "") ?? 0
                 const rmWastage = parseNonNegativeDecimal(form.rmWastage || "") ?? 0
@@ -1728,6 +1749,7 @@ export function LaminationPanel(props: LaminationPanelProps) {
                       adhesiveNco,
                       ohPercent,
                       gsm: finalGsm,
+                      coatingGsm,
                       ply: plyValue,
                       itemName: wo.itemName ?? null,
                     },
@@ -1756,6 +1778,7 @@ export function LaminationPanel(props: LaminationPanelProps) {
                   adhesiveNco,
                   ohPercent,
                   gsm: finalGsm,
+                  coatingGsm,
                   ply: plyValue,
                   gradeId: form.parent.gradeId,
                   parentRollIds: parentIds,
@@ -1782,6 +1805,7 @@ export function LaminationPanel(props: LaminationPanelProps) {
                           netweight: "",
                           meter: "",
                           gsm: "",
+                          coatingGsm: "",
                           wipWastage: "0",
                           rmWastage: "0",
                           wipBalance: wipSemiConsumed ? "" : prev.wipBalance,
@@ -1921,6 +1945,9 @@ export function LaminationPanel(props: LaminationPanelProps) {
           </ProducedRollEditField>
           <ProducedRollEditField label="Final GSM">
             <NonNegativeDecimalInput className={producedRollEditInputClassName} value={laminationEditForm.gsm} onValueChange={(gsm) => setLaminationEditForm((prev) => ({ ...prev, gsm }))} />
+          </ProducedRollEditField>
+          <ProducedRollEditField label="Coating">
+            <NonNegativeDecimalInput className={producedRollEditInputClassName} value={laminationEditForm.coatingGsm} onValueChange={(coatingGsm) => setLaminationEditForm((prev) => ({ ...prev, coatingGsm }))} />
           </ProducedRollEditField>
           <ProducedRollEditField label="Ply">
             <Select
