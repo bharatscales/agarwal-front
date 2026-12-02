@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useLocation } from "react-router-dom"
 import type { ColumnDef } from "@tanstack/react-table"
-import { RefreshCw } from "lucide-react"
+import { Download, RefreshCw } from "lucide-react"
+import * as XLSX from "xlsx"
 
 import { ColumnHeader } from "@/components/column-header"
 import { DataTable } from "@/components/data-table"
@@ -12,6 +13,14 @@ import {
   type ProductionReportOperation,
   type ProductionReportRow,
 } from "@/lib/production-report-api"
+
+declare module "@tanstack/react-table" {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  interface ColumnMeta<TData, TValue> {
+    exportTitle?: string
+    exportDigits?: number | "meter"
+  }
+}
 
 type ModuleConfig = {
   title: string
@@ -106,6 +115,7 @@ function textCol(
   return {
     id,
     accessorFn: accessor,
+    meta: { exportTitle: title },
     header: ({ column }) => (
       <ColumnHeader title={title} column={column} placeholder={`Filter ${title.toLowerCase()}...`} compact />
     ),
@@ -123,6 +133,7 @@ function numCol(
   return {
     id,
     accessorFn: accessor,
+    meta: { exportTitle: title, exportDigits: digits },
     header: ({ column }) => (
       <ColumnHeader title={title} column={column} placeholder={`Filter ${title.toLowerCase()}...`} compact />
     ),
@@ -131,6 +142,48 @@ function numCol(
     ),
     filterFn: includesStringFilterFn,
   }
+}
+
+function exportCellValue(value: unknown, digits?: number | "meter") {
+  if (value == null || value === "") return "-"
+  if (digits === "meter") return displayMeter(value)
+  if (typeof digits === "number") {
+    const n = Number(value)
+    return Number.isNaN(n) ? "-" : Number(n.toFixed(digits))
+  }
+  return String(value)
+}
+
+function columnAccessorFn(col: ColumnDef<ProductionReportRow>) {
+  if ("accessorFn" in col && typeof col.accessorFn === "function") {
+    return col.accessorFn as (row: ProductionReportRow, index: number) => unknown
+  }
+  return null
+}
+
+function downloadProductionReportExcel(
+  fileStem: string,
+  columns: ColumnDef<ProductionReportRow>[],
+  rows: ProductionReportRow[]
+) {
+  const exportCols = columns.map((col, index) => ({
+    title: col.meta?.exportTitle ?? col.id ?? `Column ${index + 1}`,
+    digits: col.meta?.exportDigits,
+    accessorFn: columnAccessorFn(col),
+  }))
+  const sheetRows = rows.map((row, rowIndex) => {
+    const out: Record<string, string | number> = {}
+    for (const col of exportCols) {
+      const raw = col.accessorFn ? col.accessorFn(row, rowIndex) : null
+      out[col.title] = exportCellValue(raw, col.digits)
+    }
+    return out
+  })
+  const worksheet = XLSX.utils.json_to_sheet(sheetRows.length ? sheetRows : [{}])
+  const workbook = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(workbook, worksheet, "Report")
+  const dateStamp = new Date().toISOString().slice(0, 10)
+  XLSX.writeFile(workbook, `${fileStem}-${dateStamp}.xlsx`)
 }
 
 function printingColumns(): ColumnDef<ProductionReportRow>[] {
@@ -230,6 +283,7 @@ function laminationColumns(): ColumnDef<ProductionReportRow>[] {
     {
       id: "prodMeter",
       accessorFn: (r) => r.meter,
+      meta: { exportTitle: "Prod Meter", exportDigits: "meter" },
       header: ({ column }) => (
         <ColumnHeader title="Prod Meter" column={column} placeholder="Filter prod meter..." compact />
       ),
@@ -259,6 +313,7 @@ function slittingColumns(): ColumnDef<ProductionReportRow>[] {
     {
       id: "prodMtr",
       accessorFn: (r) => r.meter,
+      meta: { exportTitle: "Prod Mtr", exportDigits: "meter" },
       header: ({ column }) => (
         <ColumnHeader title="Prod Mtr" column={column} placeholder="Filter prod mtr..." compact />
       ),
@@ -292,6 +347,10 @@ export default function ProductionReport() {
   const [tableKey, setTableKey] = useState(0)
 
   const columns = useMemo(() => columnsForOperation(operation), [operation])
+  const exportFileStem = useMemo(
+    () => title.replace(/\s+/g, "-").replace(/[^a-zA-Z0-9-_]/g, ""),
+    [title]
+  )
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -319,10 +378,22 @@ export default function ProductionReport() {
           <h1 className="text-xl font-bold">{title}</h1>
           <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">{description}</p>
         </div>
-        <Button type="button" variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
-          <RefreshCw className="h-4 w-4 mr-2" />
-          Refresh
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => downloadProductionReportExcel(exportFileStem, columns, rows)}
+            disabled={loading || Boolean(error) || rows.length === 0}
+          >
+            <Download className="h-4 w-4 mr-2" />
+            Download
+          </Button>
+          <Button type="button" variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
+            <RefreshCw className="h-4 w-4 mr-2" />
+            Refresh
+          </Button>
+        </div>
       </div>
 
       {loading ? (
