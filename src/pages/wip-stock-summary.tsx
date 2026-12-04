@@ -7,6 +7,7 @@ import { ColumnHeader } from "@/components/column-header"
 import { DataTable } from "@/components/data-table"
 import {
   ReportTotalsBar,
+  appendExcelTotalRow,
   appendExcelTotals,
   formatKg,
   sumNumber,
@@ -89,20 +90,21 @@ function wipStockTotals(rows: DisplayRow[]): ReportTotalItem[] {
 }
 
 function downloadWipStockExcel(rows: DisplayRow[], reportDate: string, totals: ReportTotalItem[]) {
+  const headers = [
+    "SR.NO",
+    "BATCH CODE",
+    "JOB NAME",
+    "PRINTED SIZE",
+    "PRINTED QTY",
+    "INSPECTION QTY",
+    "ECL QTY",
+    "LAMINATED QTY",
+    "SLITTING QTY",
+    "F G STOCK",
+  ]
   const aoa: (string | number)[][] = [
     ["WIP STOCK", "", "", "", "", "", "", "", "DATE-", reportDate],
-    [
-      "SR.NO",
-      "BATCH CODE",
-      "JOB NAME",
-      "PRINTED SIZE",
-      "PRINTED QTY",
-      "INSPECTION QTY",
-      "ECL QTY",
-      "LAMINATED QTY",
-      "SLITTING QTY",
-      "F G STOCK",
-    ],
+    headers,
     ...rows.map((row) => [
       row.srNo,
       row.woNumber ?? "",
@@ -116,6 +118,14 @@ function downloadWipStockExcel(rows: DisplayRow[], reportDate: string, totals: R
       qtyOrBlank(row.fgStock),
     ]),
   ]
+  appendExcelTotalRow(aoa, headers, {
+    "PRINTED QTY": Number(sumNumber(rows, (r) => r.printedQty).toFixed(2)),
+    "INSPECTION QTY": Number(sumNumber(rows, (r) => r.inspectionQty).toFixed(2)),
+    "ECL QTY": Number(sumNumber(rows, (r) => r.eclQty).toFixed(2)),
+    "LAMINATED QTY": Number(sumNumber(rows, (r) => r.laminatedQty).toFixed(2)),
+    "SLITTING QTY": Number(sumNumber(rows, (r) => r.slittingQty).toFixed(2)),
+    "F G STOCK": Number(sumNumber(rows, (r) => r.fgStock).toFixed(2)),
+  })
   appendExcelTotals(aoa, totals, 0, 1)
 
   const worksheet = XLSX.utils.aoa_to_sheet(aoa)

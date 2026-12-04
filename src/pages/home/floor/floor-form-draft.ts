@@ -8,6 +8,7 @@ const DEPARTMENTS: FloorDepartmentId[] = [
   "lamination",
   "ecl",
   "slitting",
+  "coil",
   "dispatch",
 ]
 

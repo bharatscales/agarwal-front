@@ -8,6 +8,7 @@ import { ColumnHeader } from "@/components/column-header"
 import { DataTable } from "@/components/data-table"
 import {
   ReportTotalsBar,
+  appendExcelTotalRow,
   appendExcelTotals,
   formatKg,
   formatMeter,
@@ -28,6 +29,8 @@ declare module "@tanstack/react-table" {
   interface ColumnMeta<TData, TValue> {
     exportTitle?: string
     exportDigits?: number | "meter"
+    /** When true, this column is summed into the Excel TOTAL row. */
+    exportSum?: boolean
   }
 }
 
@@ -137,12 +140,13 @@ function numCol(
   id: string,
   title: string,
   accessor: (row: ProductionReportRow) => unknown,
-  digits = 2
+  digits = 2,
+  exportSum = false
 ): ColumnDef<ProductionReportRow> {
   return {
     id,
     accessorFn: accessor,
-    meta: { exportTitle: title, exportDigits: digits },
+    meta: { exportTitle: title, exportDigits: digits, exportSum },
     header: ({ column }) => (
       <ColumnHeader title={title} column={column} placeholder={`Filter ${title.toLowerCase()}...`} compact />
     ),
@@ -151,6 +155,15 @@ function numCol(
     ),
     filterFn: includesStringFilterFn,
   }
+}
+
+function sumCol(
+  id: string,
+  title: string,
+  accessor: (row: ProductionReportRow) => unknown,
+  digits = 2
+) {
+  return numCol(id, title, accessor, digits, true)
 }
 
 function exportCellValue(value: unknown, digits?: number | "meter") {
@@ -231,6 +244,7 @@ function downloadProductionReportExcel(
     .map((col, index) => ({
       title: col.meta?.exportTitle ?? col.id ?? `Column ${index + 1}`,
       digits: col.meta?.exportDigits,
+      exportSum: Boolean(col.meta?.exportSum),
       accessorFn: columnAccessorFn(col),
     }))
   const headers = exportCols.map((col) => col.title)
@@ -243,7 +257,22 @@ function downloadProductionReportExcel(
       })
     ),
   ]
+
+  const valuesByHeader: Record<string, string | number> = {}
+  for (const col of exportCols) {
+    if (!col.exportSum || !col.accessorFn) continue
+    const total = sumNumber(rows, (row) => col.accessorFn!(row, 0))
+    if (col.digits === "meter") {
+      valuesByHeader[col.title] = Math.round(total)
+    } else if (typeof col.digits === "number") {
+      valuesByHeader[col.title] = Number(total.toFixed(col.digits))
+    } else {
+      valuesByHeader[col.title] = total
+    }
+  }
+  appendExcelTotalRow(aoa, headers, valuesByHeader)
   appendExcelTotals(aoa, totals, 0, 1)
+
   const worksheet = XLSX.utils.aoa_to_sheet(aoa.length > 1 || headers.length ? aoa : [[]])
   const workbook = XLSX.utils.book_new()
   XLSX.utils.book_append_sheet(workbook, worksheet, "Report")
@@ -264,12 +293,12 @@ function printingColumns(): ColumnDef<ProductionReportRow>[] {
     numCol("mic", "Mic", (r) => r.micron, 0),
     textCol("structure", "Structure", (r) => r.structure),
     numCol("inkGsm", "Ink GSM", (r) => r.inkGsm),
-    numCol("printInput", "Print Input", (r) => r.wipInputWeight ?? r.parentNetweight),
-    numCol("printOutput", "Print Output", (r) => r.netweight),
-    numCol("settingWastage", "Setting Westage", () => null),
-    numCol("plainWastage", "Plain Westage", (r) => r.plainWastage),
-    numCol("lamWest", "Lam West", (r) => r.laminationWastage),
-    numCol("inspWest", "Insp West", () => null),
+    sumCol("printInput", "Print Input", (r) => r.wipInputWeight ?? r.parentNetweight),
+    sumCol("printOutput", "Print Output", (r) => r.netweight),
+    sumCol("settingWastage", "Setting Westage", () => null),
+    sumCol("plainWastage", "Plain Westage", (r) => r.plainWastage),
+    sumCol("lamWest", "Lam West", (r) => r.laminationWastage),
+    sumCol("inspWest", "Insp West", () => null),
     textCol("remarks", "Remarks", (r) => r.remark),
     textCol("actStart", "Act Start Time 1", (r) => formatTime(r.startedAt)),
     textCol("actEnd", "Act end time 1", (r) => formatTime(r.finishedAt ?? r.producedAt)),
@@ -285,11 +314,11 @@ function inspectionColumns(): ColumnDef<ProductionReportRow>[] {
     textCol("shift", "Shift", (r) => r.shift),
     textCol("batchCode", "Batch Code", (r) => r.woNumber),
     textCol("jobName", "Job Name", (r) => r.itemName),
-    numCol("printInput", "Print Input", (r) => r.wipInputWeight ?? r.parentNetweight),
-    numCol("printOutput", "Print Output", (r) => r.netweight),
-    numCol("wastage", "Wastage", (r) => r.wastage),
+    sumCol("printInput", "Print Input", (r) => r.wipInputWeight ?? r.parentNetweight),
+    sumCol("printOutput", "Print Output", (r) => r.netweight),
+    sumCol("wastage", "Wastage", (r) => r.wastage),
     textCol("remark", "Remark", (r) => r.remark ?? r.wastageReason),
-    numCol("totalPrintOutput", "Total Print Output", (r) => r.netweight),
+    sumCol("totalPrintOutput", "Total Print Output", (r) => r.netweight),
   ]
 }
 
@@ -308,14 +337,14 @@ function eclColumns(): ColumnDef<ProductionReportRow>[] {
     textCol("structure", "Structure", (r) => r.structure),
     numCol("gsm", "GSM", (r) => r.gsm),
     textCol("section", "Section", () => "-"),
-    numCol("printInp", "Print Inp", (r) => r.wipInputWeight),
-    numCol("inputSecond", "Input Second", (r) => r.rmInputWeight),
-    numCol("output", "Output", (r) => r.netweight),
-    numCol("eclWe", "ECL We", (r) => r.eclOutputWastage ?? r.eclWastage),
-    numCol("trimWes", "Trim Wes", (r) => r.trimWastage),
-    numCol("lump", "Lump", (r) => r.lumpsWastage),
-    numCol("plainWes", "Plain Wes", (r) => r.plainWastage),
-    numCol("printWestage", "Print Westage", (r) => r.printedWastage),
+    sumCol("printInp", "Print Inp", (r) => r.wipInputWeight),
+    sumCol("inputSecond", "Input Second", (r) => r.rmInputWeight),
+    sumCol("output", "Output", (r) => r.netweight),
+    sumCol("eclWe", "ECL We", (r) => r.eclOutputWastage ?? r.eclWastage),
+    sumCol("trimWes", "Trim Wes", (r) => r.trimWastage),
+    sumCol("lump", "Lump", (r) => r.lumpsWastage),
+    sumCol("plainWes", "Plain Wes", (r) => r.plainWastage),
+    sumCol("printWestage", "Print Westage", (r) => r.printedWastage),
   ]
 }
 
@@ -332,23 +361,23 @@ function laminationColumns(): ColumnDef<ProductionReportRow>[] {
     numCol("size", "SIZE", (r) => r.size, 0),
     numCol("mic", "Mic", (r) => r.micron, 0),
     textCol("structure", "Structure", (r) => r.structure),
-    numCol("ncoUse", "NCO USE", (r) => r.adhesiveNco),
-    numCol("ohUse", "OH USE", (r) => r.adhesiveOh),
+    sumCol("ncoUse", "NCO USE", (r) => r.adhesiveNco),
+    sumCol("ohUse", "OH USE", (r) => r.adhesiveOh),
     textCol("adhesiveU", "ADHESIVE U", () => "-"),
     numCol("coatingGsm", "COATING GSM", (r) => r.coatingGsm),
     numCol("gsm", "GSM", (r) => r.gsm),
     textCol("printEc", "Print/EC", () => "-"),
-    numCol("printInput", "Print Input", (r) => r.wipInputWeight),
-    numCol("secondLayer", "2nd Layer", (r) => r.rmInputWeight),
-    numCol("output", "Output", (r) => r.netweight),
-    numCol("printWastage", "Print Wastage", (r) => r.printedWastage),
-    numCol("plainWastage", "Plain Wastage", (r) => r.plainWastage),
-    numCol("eclW", "ECL W", (r) => r.eclWastage),
-    numCol("lamWastage", "Lam Wastage", (r) => r.laminationWastage),
+    sumCol("printInput", "Print Input", (r) => r.wipInputWeight),
+    sumCol("secondLayer", "2nd Layer", (r) => r.rmInputWeight),
+    sumCol("output", "Output", (r) => r.netweight),
+    sumCol("printWastage", "Print Wastage", (r) => r.printedWastage),
+    sumCol("plainWastage", "Plain Wastage", (r) => r.plainWastage),
+    sumCol("eclW", "ECL W", (r) => r.eclWastage),
+    sumCol("lamWastage", "Lam Wastage", (r) => r.laminationWastage),
     {
       id: "prodMeter",
       accessorFn: (r) => r.meter,
-      meta: { exportTitle: "Prod Meter", exportDigits: "meter" },
+      meta: { exportTitle: "Prod Meter", exportDigits: "meter", exportSum: true },
       header: ({ column }) => (
         <ColumnHeader title="Prod Meter" column={column} placeholder="Filter prod meter..." compact />
       ),
@@ -368,17 +397,17 @@ function slittingColumns(): ColumnDef<ProductionReportRow>[] {
     numCol("mcSpeed", "MC Speed", (r) => r.mcSpeed, 0),
     numCol("size", "Size", (r) => r.size, 0),
     numCol("gsm", "GSM", (r) => r.gsm),
-    numCol("noOfRoll", "No. of Roll", (r) => r.noOfCuts, 0),
-    numCol("rollWt", "Roll Wt", (r) => r.netweight),
-    numCol("lamWastage", "Lam Wastage", (r) => r.laminationWastage),
-    numCol("slitterWastage", "Slitter Wastage", (r) => r.slitterWastage),
-    numCol("trimWastage", "Trim Wastage", (r) => r.trimWastage),
-    numCol("extrusion", "Extrusion", (r) => r.eclWastage),
-    numCol("printing", "Printing", (r) => r.printedWastage),
+    sumCol("noOfRoll", "No. of Roll", (r) => r.noOfCuts, 0),
+    sumCol("rollWt", "Roll Wt", (r) => r.netweight),
+    sumCol("lamWastage", "Lam Wastage", (r) => r.laminationWastage),
+    sumCol("slitterWastage", "Slitter Wastage", (r) => r.slitterWastage),
+    sumCol("trimWastage", "Trim Wastage", (r) => r.trimWastage),
+    sumCol("extrusion", "Extrusion", (r) => r.eclWastage),
+    sumCol("printing", "Printing", (r) => r.printedWastage),
     {
       id: "prodMtr",
       accessorFn: (r) => r.meter,
-      meta: { exportTitle: "Prod Mtr", exportDigits: "meter" },
+      meta: { exportTitle: "Prod Mtr", exportDigits: "meter", exportSum: true },
       header: ({ column }) => (
         <ColumnHeader title="Prod Mtr" column={column} placeholder="Filter prod mtr..." compact />
       ),

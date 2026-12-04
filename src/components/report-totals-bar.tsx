@@ -36,7 +36,23 @@ export function formatMeter(value: number) {
   return String(Math.round(value))
 }
 
-/** Append blank + labeled total rows under an AOA sheet used for Excel export. */
+/** Append a TOTAL row with values aligned under matching header columns. */
+export function appendExcelTotalRow(
+  aoa: (string | number)[][],
+  headers: string[],
+  valuesByHeader: Record<string, string | number | null | undefined>,
+  label = "TOTAL"
+) {
+  const row: (string | number)[] = headers.map((header, index) => {
+    if (index === 0) return label
+    const value = valuesByHeader[header]
+    if (value == null || value === "") return ""
+    return value
+  })
+  aoa.push(row)
+}
+
+/** Append blank + labeled total rows (label in col A, value in col B). */
 export function appendExcelTotals(
   aoa: (string | number)[][],
   items: ReportTotalItem[],

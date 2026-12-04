@@ -78,6 +78,7 @@ import {
   PRODUCED_ROLL_DELETE_CONFIRM,
   ProducedRollRowActions,
 } from "./home/floor/produced-roll-actions"
+import { CoilPanel } from "./home/floor/coil/CoilPanel"
 import { DispatchPanel } from "./home/floor/dispatch/DispatchPanel"
 import { SlittingPanel } from "./home/floor/slitting/SlittingPanel"
 import { usePrinterStatus } from "./home/hooks/usePrinterStatus"
@@ -2990,7 +2991,7 @@ export default function Home() {
             <FloorDepartmentGrid onSelect={setFloorView} />
           ) : (
             /* In-place page for selected department (title bar and bottom bar unchanged) */
-            <div className={(floorView === "printing" || floorView === "inspection" || floorView === "ecl" || floorView === "lamination" || floorView === "slitting" || floorView === "dispatch") ? "space-y-4 w-full" : "space-y-4 max-w-4xl"}>
+            <div className={(floorView === "printing" || floorView === "inspection" || floorView === "ecl" || floorView === "lamination" || floorView === "slitting" || floorView === "coil" || floorView === "dispatch") ? "space-y-4 w-full" : "space-y-4 max-w-4xl"}>
                 {(floorView === "printing" && printingSelectedWo) ||
                 (floorView === "inspection" && inspectionSelectedWo) ||
                 (floorView === "ecl" && eclSelectedWo) ||
@@ -3284,6 +3285,8 @@ export default function Home() {
                     unloadFloorLoadedRoll={unloadFloorLoadedRoll}
                     onSkipWorkOrder={skipLaminationWorkOrder}
                   />
+                ) : floorView === "coil" ? (
+                  <CoilPanel />
                 ) : floorView === "dispatch" ? (
                   <DispatchPanel />
                 ) : floorView === "slitting" ? (

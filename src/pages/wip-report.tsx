@@ -6,6 +6,7 @@ import { DataTable } from "@/components/data-table"
 import { getRollsStockColumns, type RollsStockRow } from "@/components/columns/rolls-stock-columns"
 import {
   ReportTotalsBar,
+  appendExcelTotalRow,
   appendExcelTotals,
   formatKg,
   formatMeter,
@@ -26,19 +27,20 @@ function wipRollTotals(rows: RollsStockRow[]): ReportTotalItem[] {
 }
 
 function downloadWipReportExcel(fileStem: string, rows: RollsStockRow[], totals: ReportTotalItem[]) {
+  const headers = [
+    "ID",
+    "Item Code",
+    "Item Name",
+    "Size",
+    "Micron",
+    "Net Weight (kg)",
+    "Meter",
+    "Gross Weight (kg)",
+    "Stage",
+    "Customer",
+  ]
   const aoa: (string | number)[][] = [
-    [
-      "ID",
-      "Item Code",
-      "Item Name",
-      "Size",
-      "Micron",
-      "Net Weight (kg)",
-      "Meter",
-      "Gross Weight (kg)",
-      "Stage",
-      "Customer",
-    ],
+    headers,
     ...rows.map((row) => [
       row.id,
       row.itemCode ?? "",
@@ -52,6 +54,11 @@ function downloadWipReportExcel(fileStem: string, rows: RollsStockRow[], totals:
       row.customerName ?? row.vendorCode ?? "",
     ]),
   ]
+  appendExcelTotalRow(aoa, headers, {
+    "Net Weight (kg)": Number(sumNumber(rows, (r) => r.netweight).toFixed(2)),
+    Meter: Math.round(sumNumber(rows, (r) => r.meter)),
+    "Gross Weight (kg)": Number(sumNumber(rows, (r) => r.grossweight).toFixed(2)),
+  })
   appendExcelTotals(aoa, totals, 0, 1)
   const worksheet = XLSX.utils.aoa_to_sheet(aoa)
   const workbook = XLSX.utils.book_new()
