@@ -49,7 +49,7 @@ export type ProductionReportRow = {
   ohPercent: number | null
   balanceWeight: number | null
   structure: string | null
-  ply: number | null
+  ply: string | null
   coatingGsm: number | null
 }
 
@@ -95,7 +95,7 @@ type ProductionReportResponse = {
   oh_percent?: number | null
   balance_weight?: number | null
   structure?: string | null
-  ply?: number | null
+  ply?: string | null
   coating_gsm?: number | null
 }
 

@@ -492,7 +492,7 @@ export function LaminationPanel(props: LaminationPanelProps) {
     ohPercent: "",
     gsm: "",
     coatingGsm: "",
-    ply: "2",
+    ply: "2 Ply",
     operatorName: "",
     shift: "",
     input1Id: null as number | null,
@@ -796,7 +796,16 @@ export function LaminationPanel(props: LaminationPanelProps) {
       ohPercent: roll.ohPercent != null ? String(roll.ohPercent) : "",
       gsm: roll.gsm != null ? String(roll.gsm) : "",
       coatingGsm: roll.coatingGsm != null ? String(roll.coatingGsm) : "",
-      ply: roll.ply === 1 || roll.ply === 2 ? String(roll.ply) : "2",
+      ply:
+        roll.ply === "Printed" || roll.ply === "2 Ply" || roll.ply === "3 Ply" || roll.ply === "Ipass"
+          ? String(roll.ply)
+          : roll.ply === 1 || roll.ply === "1" || roll.ply === "1 Ply"
+            ? "Printed"
+            : roll.ply === 2 || roll.ply === "2"
+              ? "2 Ply"
+              : roll.ply === 3 || roll.ply === "3"
+                ? "3 Ply"
+                : "2 Ply",
       operatorName: roll.operatorName ?? "",
       shift: roll.shift ?? "",
       input1Id: input1?.id ?? null,
@@ -840,8 +849,11 @@ export function LaminationPanel(props: LaminationPanelProps) {
         gsm: parseNonNegativeDecimal(laminationEditForm.gsm),
         coatingGsm: parseNonNegativeDecimal(laminationEditForm.coatingGsm),
         ply:
-          laminationEditForm.ply === "1" || laminationEditForm.ply === "2"
-            ? Number(laminationEditForm.ply)
+          laminationEditForm.ply === "Printed" ||
+          laminationEditForm.ply === "2 Ply" ||
+          laminationEditForm.ply === "3 Ply" ||
+          laminationEditForm.ply === "Ipass"
+            ? laminationEditForm.ply
             : null,
         operatorName: laminationEditForm.operatorName.trim() || null,
         shift: laminationEditForm.shift.trim() || null,
@@ -1498,19 +1510,28 @@ export function LaminationPanel(props: LaminationPanelProps) {
                         </td>
                         <td className="py-1.5 px-2">
                           <Select
-                            value={laminationAddRollForm.ply === "1" || laminationAddRollForm.ply === "2" ? laminationAddRollForm.ply : "2"}
+                            value={
+                              laminationAddRollForm.ply === "Printed" ||
+                              laminationAddRollForm.ply === "2 Ply" ||
+                              laminationAddRollForm.ply === "3 Ply" ||
+                              laminationAddRollForm.ply === "Ipass"
+                                ? laminationAddRollForm.ply
+                                : "2 Ply"
+                            }
                             onValueChange={(value) =>
                               setLaminationAddRollForm((prev: any) =>
                                 prev ? { ...prev, ply: value } : prev
                               )
                             }
                           >
-                            <SelectTrigger size="sm" className="h-7 w-20 px-1.5 text-xs">
+                            <SelectTrigger size="sm" className="h-7 w-28 px-1.5 text-xs">
                               <SelectValue placeholder="Ply" />
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="1">1 Ply</SelectItem>
-                              <SelectItem value="2">2 Ply</SelectItem>
+                              <SelectItem value="Printed">Printed</SelectItem>
+                              <SelectItem value="2 Ply">2 Ply</SelectItem>
+                              <SelectItem value="3 Ply">3 Ply</SelectItem>
+                              <SelectItem value="Ipass">Ipass</SelectItem>
                             </SelectContent>
                           </Select>
                         </td>
@@ -1713,7 +1734,13 @@ export function LaminationPanel(props: LaminationPanelProps) {
                 const ohPercent = parseNonNegativeDecimal(form.ohPercent || "") ?? undefined
                 const finalGsm = parseNonNegativeDecimal(form.gsm || "") ?? undefined
                 const coatingGsm = parseNonNegativeDecimal(form.coatingGsm || "") ?? undefined
-                const plyValue = form.ply === "1" || form.ply === "2" ? Number(form.ply) : 2
+                const plyValue =
+                  form.ply === "Printed" ||
+                  form.ply === "2 Ply" ||
+                  form.ply === "3 Ply" ||
+                  form.ply === "Ipass"
+                    ? form.ply
+                    : "2 Ply"
                 const wipWastage = parseNonNegativeDecimal(form.wipWastage || "") ?? 0
                 const rmWastage = parseNonNegativeDecimal(form.rmWastage || "") ?? 0
                 const totalWastage = wipWastage + rmWastage
@@ -1951,13 +1978,22 @@ export function LaminationPanel(props: LaminationPanelProps) {
           </ProducedRollEditField>
           <ProducedRollEditField label="Ply">
             <Select
-              value={laminationEditForm.ply === "1" || laminationEditForm.ply === "2" ? laminationEditForm.ply : "2"}
+              value={
+                laminationEditForm.ply === "Printed" ||
+                laminationEditForm.ply === "2 Ply" ||
+                laminationEditForm.ply === "3 Ply" ||
+                laminationEditForm.ply === "Ipass"
+                  ? laminationEditForm.ply
+                  : "2 Ply"
+              }
               onValueChange={(ply) => setLaminationEditForm((prev) => ({ ...prev, ply }))}
             >
               <SelectTrigger><SelectValue placeholder="Ply" /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="1">1 Ply</SelectItem>
-                <SelectItem value="2">2 Ply</SelectItem>
+                <SelectItem value="Printed">Printed</SelectItem>
+                <SelectItem value="2 Ply">2 Ply</SelectItem>
+                <SelectItem value="3 Ply">3 Ply</SelectItem>
+                <SelectItem value="Ipass">Ipass</SelectItem>
               </SelectContent>
             </Select>
           </ProducedRollEditField>

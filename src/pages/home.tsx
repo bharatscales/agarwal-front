@@ -2624,7 +2624,7 @@ export default function Home() {
                   ohPercent: "",
                   gsm: "",
                   coatingGsm: "",
-                  ply: "2",
+                  ply: "2 Ply",
                 }
               })
             }

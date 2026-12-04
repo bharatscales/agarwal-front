@@ -314,7 +314,7 @@ export type AddPrintedRollPayload = {
   laminationWastage?: number | null
   slitterWastage?: number | null
   gsm?: number | null
-  ply?: number | null
+  ply?: string | null
   coatingGsm?: number | null
   coilRewinding?: number | null
   slitDirection?: string | null
@@ -605,7 +605,7 @@ export type UpdateProducedRollPayload = {
   laminationWastage?: number | null
   slitterWastage?: number | null
   gsm?: number | null
-  ply?: number | null
+  ply?: string | null
   coatingGsm?: number | null
   mcSpeed?: number | null
   coilRewinding?: number | null

@@ -81,7 +81,7 @@ type RollsStockResponse = {
   slitter_wastage?: number | null
   mc_speed?: number | null
   gsm?: number | null
-  ply?: number | null
+  ply?: string | null
   coating_gsm?: number | null
   coil_rewinding?: number | null
   slit_direction?: string | null
