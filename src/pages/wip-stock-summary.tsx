@@ -5,6 +5,13 @@ import * as XLSX from "xlsx"
 
 import { ColumnHeader } from "@/components/column-header"
 import { DataTable } from "@/components/data-table"
+import {
+  ReportTotalsBar,
+  appendExcelTotals,
+  formatKg,
+  sumNumber,
+  type ReportTotalItem,
+} from "@/components/report-totals-bar"
 import { Button } from "@/components/ui/button"
 import { includesStringFilterFn } from "@/lib/table-filter-utils"
 import { getWipStockSummary, type WipStockSummaryRow } from "@/lib/wip-stock-summary-api"
@@ -69,7 +76,19 @@ function qtyOrBlank(value: number) {
   return value > 0 ? Number(value.toFixed(2)) : ""
 }
 
-function downloadWipStockExcel(rows: DisplayRow[], reportDate: string) {
+function wipStockTotals(rows: DisplayRow[]): ReportTotalItem[] {
+  return [
+    { label: "Total Batches", value: String(rows.length) },
+    { label: "Total Printed Qty", value: formatKg(sumNumber(rows, (r) => r.printedQty)) },
+    { label: "Total Inspection Qty", value: formatKg(sumNumber(rows, (r) => r.inspectionQty)) },
+    { label: "Total ECL Qty", value: formatKg(sumNumber(rows, (r) => r.eclQty)) },
+    { label: "Total Laminated Qty", value: formatKg(sumNumber(rows, (r) => r.laminatedQty)) },
+    { label: "Total Slitting Qty", value: formatKg(sumNumber(rows, (r) => r.slittingQty)) },
+    { label: "Total F G Stock", value: formatKg(sumNumber(rows, (r) => r.fgStock)) },
+  ]
+}
+
+function downloadWipStockExcel(rows: DisplayRow[], reportDate: string, totals: ReportTotalItem[]) {
   const aoa: (string | number)[][] = [
     ["WIP STOCK", "", "", "", "", "", "", "", "DATE-", reportDate],
     [
@@ -97,6 +116,7 @@ function downloadWipStockExcel(rows: DisplayRow[], reportDate: string) {
       qtyOrBlank(row.fgStock),
     ]),
   ]
+  appendExcelTotals(aoa, totals, 0, 1)
 
   const worksheet = XLSX.utils.aoa_to_sheet(aoa)
   const workbook = XLSX.utils.book_new()
@@ -146,6 +166,8 @@ export default function WipStockSummary() {
     void load()
   }, [load])
 
+  const totals = useMemo(() => wipStockTotals(rows), [rows])
+
   return (
     <div className="space-y-4 p-4 md:p-6">
       <div className="flex items-start justify-between gap-3 flex-wrap">
@@ -161,7 +183,7 @@ export default function WipStockSummary() {
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => downloadWipStockExcel(rows, reportDate)}
+            onClick={() => downloadWipStockExcel(rows, reportDate, totals)}
             disabled={loading || Boolean(error) || rows.length === 0}
           >
             <Download className="h-4 w-4 mr-2" />
@@ -181,15 +203,18 @@ export default function WipStockSummary() {
       ) : rows.length === 0 ? (
         <p className="text-sm text-gray-500 dark:text-gray-400">No on-hand WIP stock found.</p>
       ) : (
-        <DataTable
-          key={tableKey}
-          columns={columns}
-          data={rows}
-          scrollable
-          scrollHeight="calc(100dvh - 12rem)"
-          size="xs"
-          showSelectionSummary={false}
-        />
+        <>
+          <DataTable
+            key={tableKey}
+            columns={columns}
+            data={rows}
+            scrollable
+            scrollHeight="calc(100dvh - 12rem)"
+            size="xs"
+            showSelectionSummary={false}
+          />
+          <ReportTotalsBar items={totals} />
+        </>
       )}
     </div>
   )

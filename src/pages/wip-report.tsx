@@ -1,11 +1,63 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useLocation } from "react-router-dom"
-import { RefreshCw } from "lucide-react"
+import { Download, RefreshCw } from "lucide-react"
+import * as XLSX from "xlsx"
 import { DataTable } from "@/components/data-table"
 import { getRollsStockColumns, type RollsStockRow } from "@/components/columns/rolls-stock-columns"
+import {
+  ReportTotalsBar,
+  appendExcelTotals,
+  formatKg,
+  formatMeter,
+  sumNumber,
+  type ReportTotalItem,
+} from "@/components/report-totals-bar"
 import { getAllRollsStock } from "@/lib/rolls-stock-api"
 import { Button } from "@/components/ui/button"
 import { getItems, type Item } from "@/lib/item-api"
+
+function wipRollTotals(rows: RollsStockRow[]): ReportTotalItem[] {
+  return [
+    { label: "Total Rolls", value: String(rows.length) },
+    { label: "Total Net Weight", value: formatKg(sumNumber(rows, (r) => r.netweight)) },
+    { label: "Total Meter", value: formatMeter(sumNumber(rows, (r) => r.meter)) },
+    { label: "Total Gross Weight", value: formatKg(sumNumber(rows, (r) => r.grossweight)) },
+  ]
+}
+
+function downloadWipReportExcel(fileStem: string, rows: RollsStockRow[], totals: ReportTotalItem[]) {
+  const aoa: (string | number)[][] = [
+    [
+      "ID",
+      "Item Code",
+      "Item Name",
+      "Size",
+      "Micron",
+      "Net Weight (kg)",
+      "Meter",
+      "Gross Weight (kg)",
+      "Stage",
+      "Customer",
+    ],
+    ...rows.map((row) => [
+      row.id,
+      row.itemCode ?? "",
+      row.itemName ?? "",
+      row.size ?? "",
+      row.micron ?? "",
+      row.netweight ?? 0,
+      row.meter != null ? Math.round(row.meter) : "",
+      row.grossweight ?? 0,
+      row.stage ?? "",
+      row.customerName ?? row.vendorCode ?? "",
+    ]),
+  ]
+  appendExcelTotals(aoa, totals, 0, 1)
+  const worksheet = XLSX.utils.aoa_to_sheet(aoa)
+  const workbook = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(workbook, worksheet, "WIP")
+  XLSX.writeFile(workbook, `${fileStem}-${new Date().toISOString().slice(0, 10)}.xlsx`)
+}
 
 const PAGE_SIZE = 100
 
@@ -162,6 +214,12 @@ export default function WipReport() {
     fetchRollsStock()
   }
 
+  const totals = useMemo(() => wipRollTotals(filteredRollsStock), [filteredRollsStock])
+  const exportFileStem = useMemo(
+    () => title.replace(/\s+/g, "-").replace(/[^a-zA-Z0-9-_]/g, "") || "WIP-Report",
+    [title]
+  )
+
   if (isLoading) {
     return (
       <div className="px-6 pt-2 pb-6">
@@ -187,6 +245,15 @@ export default function WipReport() {
           <p className="text-sm text-gray-600 dark:text-gray-400 mt-2">{description}</p>
         </div>
         <div className="flex items-center gap-2">
+          <Button
+            onClick={() => downloadWipReportExcel(exportFileStem, filteredRollsStock, totals)}
+            variant="outline"
+            size="sm"
+            disabled={filteredRollsStock.length === 0}
+          >
+            <Download className="h-4 w-4" />
+            <span className="hidden sm:inline ml-2">Download</span>
+          </Button>
           <Button onClick={handleRefresh} variant="outline" size="sm">
             <RefreshCw className="h-4 w-4" />
             <span className="hidden sm:inline ml-2">Refresh</span>
@@ -205,17 +272,20 @@ export default function WipReport() {
       )}
 
       {!error && (
-        <DataTable
-          key={tableKey}
-          columns={getRollsStockColumns({ variant: "wip" })}
-          data={filteredRollsStock}
-          getRowId={(row) => String(row.id)}
-          scrollable
-          scrollHeight="calc(100dvh - 12rem)"
-          onLoadMore={loadMore}
-          isLoadingMore={isLoadingMore}
-          hasMore={hasMore}
-        />
+        <>
+          <DataTable
+            key={tableKey}
+            columns={getRollsStockColumns({ variant: "wip" })}
+            data={filteredRollsStock}
+            getRowId={(row) => String(row.id)}
+            scrollable
+            scrollHeight="calc(100dvh - 12rem)"
+            onLoadMore={loadMore}
+            isLoadingMore={isLoadingMore}
+            hasMore={hasMore}
+          />
+          {filteredRollsStock.length > 0 && <ReportTotalsBar items={totals} />}
+        </>
       )}
     </div>
   )

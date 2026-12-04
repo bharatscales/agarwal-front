@@ -6,6 +6,14 @@ import * as XLSX from "xlsx"
 
 import { ColumnHeader } from "@/components/column-header"
 import { DataTable } from "@/components/data-table"
+import {
+  ReportTotalsBar,
+  appendExcelTotals,
+  formatKg,
+  formatMeter,
+  sumNumber,
+  type ReportTotalItem,
+} from "@/components/report-totals-bar"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { includesStringFilterFn } from "@/lib/table-filter-utils"
@@ -162,10 +170,61 @@ function columnAccessorFn(col: ColumnDef<ProductionReportRow>) {
   return null
 }
 
+function totalsForProduction(
+  operation: ProductionReportOperation,
+  rows: ProductionReportRow[]
+): ReportTotalItem[] {
+  const totalRolls = rows.length
+  const sum = (pick: (row: ProductionReportRow) => unknown) => sumNumber(rows, pick)
+
+  switch (operation) {
+    case "Inspection":
+      return [
+        { label: "Total Rolls", value: String(totalRolls) },
+        { label: "Total Print Input", value: formatKg(sum((r) => r.wipInputWeight ?? r.parentNetweight)) },
+        { label: "Total Print Output", value: formatKg(sum((r) => r.netweight)) },
+        { label: "Total Wastage", value: formatKg(sum((r) => r.wastage)) },
+      ]
+    case "ECL":
+      return [
+        { label: "Total Rolls", value: String(totalRolls) },
+        { label: "Total Print Inp", value: formatKg(sum((r) => r.wipInputWeight)) },
+        { label: "Total Input Second", value: formatKg(sum((r) => r.rmInputWeight)) },
+        { label: "Total Output", value: formatKg(sum((r) => r.netweight)) },
+        { label: "Total ECL We", value: formatKg(sum((r) => r.eclOutputWastage ?? r.eclWastage)) },
+      ]
+    case "Lamination":
+      return [
+        { label: "Total Rolls", value: String(totalRolls) },
+        { label: "Total Print Input", value: formatKg(sum((r) => r.wipInputWeight)) },
+        { label: "Total 2nd Layer", value: formatKg(sum((r) => r.rmInputWeight)) },
+        { label: "Total Output", value: formatKg(sum((r) => r.netweight)) },
+        { label: "Total Prod Meter", value: formatMeter(sum((r) => r.meter)) },
+      ]
+    case "Slitting":
+      return [
+        { label: "Total Rolls", value: String(totalRolls) },
+        { label: "Total Roll Wt", value: formatKg(sum((r) => r.netweight)) },
+        { label: "Total Lam Wastage", value: formatKg(sum((r) => r.laminationWastage)) },
+        { label: "Total Slitter Wastage", value: formatKg(sum((r) => r.slitterWastage)) },
+        { label: "Total Prod Mtr", value: formatMeter(sum((r) => r.meter)) },
+      ]
+    default:
+      return [
+        { label: "Total Rolls", value: String(totalRolls) },
+        { label: "Total Print Input", value: formatKg(sum((r) => r.wipInputWeight ?? r.parentNetweight)) },
+        { label: "Total Print Output", value: formatKg(sum((r) => r.netweight)) },
+        { label: "Total Plain Westage", value: formatKg(sum((r) => r.plainWastage)) },
+        { label: "Total Lam West", value: formatKg(sum((r) => r.laminationWastage)) },
+      ]
+  }
+}
+
 function downloadProductionReportExcel(
   fileStem: string,
   columns: ColumnDef<ProductionReportRow>[],
-  rows: ProductionReportRow[]
+  rows: ProductionReportRow[],
+  totals: ReportTotalItem[]
 ) {
   const exportCols = columns
     .filter((col) => col.id !== "select" && Boolean(col.meta?.exportTitle))
@@ -174,15 +233,18 @@ function downloadProductionReportExcel(
       digits: col.meta?.exportDigits,
       accessorFn: columnAccessorFn(col),
     }))
-  const sheetRows = rows.map((row, rowIndex) => {
-    const out: Record<string, string | number> = {}
-    for (const col of exportCols) {
-      const raw = col.accessorFn ? col.accessorFn(row, rowIndex) : null
-      out[col.title] = exportCellValue(raw, col.digits)
-    }
-    return out
-  })
-  const worksheet = XLSX.utils.json_to_sheet(sheetRows.length ? sheetRows : [{}])
+  const headers = exportCols.map((col) => col.title)
+  const aoa: (string | number)[][] = [
+    headers,
+    ...rows.map((row, rowIndex) =>
+      exportCols.map((col) => {
+        const raw = col.accessorFn ? col.accessorFn(row, rowIndex) : null
+        return exportCellValue(raw, col.digits)
+      })
+    ),
+  ]
+  appendExcelTotals(aoa, totals, 0, 1)
+  const worksheet = XLSX.utils.aoa_to_sheet(aoa.length > 1 || headers.length ? aoa : [[]])
   const workbook = XLSX.utils.book_new()
   XLSX.utils.book_append_sheet(workbook, worksheet, "Report")
   const dateStamp = new Date().toISOString().slice(0, 10)
@@ -409,6 +471,7 @@ export default function ProductionReport() {
   }, [load])
 
   const exportRows = selectedRows.length > 0 ? selectedRows : rows
+  const totals = useMemo(() => totalsForProduction(operation, exportRows), [operation, exportRows])
 
   return (
     <div className="space-y-4 p-4 md:p-6">
@@ -422,7 +485,7 @@ export default function ProductionReport() {
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => downloadProductionReportExcel(exportFileStem, columns, exportRows)}
+            onClick={() => downloadProductionReportExcel(exportFileStem, columns, exportRows, totals)}
             disabled={loading || Boolean(error) || exportRows.length === 0}
           >
             <Download className="h-4 w-4 mr-2" />
@@ -440,16 +503,19 @@ export default function ProductionReport() {
       ) : error ? (
         <p className="text-sm text-red-500">{error}</p>
       ) : (
-        <DataTable
-          key={`${operation}-${tableKey}`}
-          columns={columns}
-          data={rows}
-          getRowId={(row) => String(row.id)}
-          onSelectedRowsChange={handleSelectedRowsChange}
-          scrollable
-          scrollHeight="calc(100dvh - 12rem)"
-          size="xs"
-        />
+        <>
+          <DataTable
+            key={`${operation}-${tableKey}`}
+            columns={columns}
+            data={rows}
+            getRowId={(row) => String(row.id)}
+            onSelectedRowsChange={handleSelectedRowsChange}
+            scrollable
+            scrollHeight="calc(100dvh - 12rem)"
+            size="xs"
+          />
+          {rows.length > 0 && <ReportTotalsBar items={totals} />}
+        </>
       )}
     </div>
   )
