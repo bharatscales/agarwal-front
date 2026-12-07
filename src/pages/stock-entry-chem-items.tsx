@@ -7,6 +7,7 @@ import { getChemStockByVoucher, createChemStock, updateChemStock, deleteChemStoc
 import { getItems, createItem, type Item } from "@/lib/item-api"
 import { getAllTemplates, type TemplateMaster } from "@/lib/template-api"
 import { createPrintJob, getPrintJob } from "@/lib/print-job-api"
+import { usePrinterStatus } from "@/pages/home/hooks/usePrinterStatus"
 import api from "@/lib/axios"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -69,9 +70,16 @@ export default function StockEntryChemItems() {
   const [defaultTemplate, setDefaultTemplate] = useState<TemplateMaster | null>(null)
   const [isPrinting, setIsPrinting] = useState(false)
   const [stockVoucher, setStockVoucher] = useState<any>(null)
-  const [printerName, setPrinterName] = useState<string>("")
-  const [printerAvailable, setPrinterAvailable] = useState<boolean>(false)
-  const [websocketConnected, setWebsocketConnected] = useState<boolean>(false)
+  const {
+    printerName,
+    printerAvailable,
+    websocketConnected,
+    needsConnect,
+    connecting,
+    printers,
+    selectPrinter,
+    connectPrinter,
+  } = usePrinterStatus(true)
   const [printStatus, setPrintStatus] = useState<"idle" | "printing" | "done">("idle")
   const [_currentJobId, setCurrentJobId] = useState<string | null>(null)
   const [selectedRows, setSelectedRows] = useState<Set<number>>(new Set())
@@ -223,31 +231,6 @@ export default function StockEntryChemItems() {
     }
   }
 
-  const fetchDefaultPrinter = async () => {
-    try {
-      const response = await api.get<{ 
-        available: boolean
-        name: string | null
-        device_id: string | null
-        websocket_connected: boolean
-      }>("/printer/default/zpl/status")
-      
-      if (response.data.available && response.data.name) {
-        setPrinterName(response.data.name)
-        setPrinterAvailable(true)
-        setWebsocketConnected(response.data.websocket_connected)
-      } else {
-        setPrinterName("Not available")
-        setPrinterAvailable(false)
-        setWebsocketConnected(false)
-      }
-    } catch (err: any) {
-      console.error("Error fetching default printer status:", err)
-      setPrinterName("Not available")
-      setPrinterAvailable(false)
-      setWebsocketConnected(false)
-    }
-  }
 
   useEffect(() => {
     if (voucherId) {
@@ -266,7 +249,6 @@ export default function StockEntryChemItems() {
         fetchItems(),
         fetchChemStock(),
         fetchTemplates(),
-        fetchDefaultPrinter(),
       ])
         .catch((err) => {
           console.error("Error fetching data:", err)
@@ -276,20 +258,6 @@ export default function StockEntryChemItems() {
     }
   }, [voucherId, navigate])
 
-  // Poll for printer and websocket status periodically
-  useEffect(() => {
-    if (!voucherId) return
-
-    // Initial fetch
-    fetchDefaultPrinter()
-
-    // Poll every 5 seconds
-    const interval = setInterval(() => {
-      fetchDefaultPrinter()
-    }, 5000)
-
-    return () => clearInterval(interval)
-  }, [voucherId])
 
   useEffect(() => {
     if (!isLoading && chemStock.length > 0) {
@@ -1276,7 +1244,33 @@ export default function StockEntryChemItems() {
       >
         <div className="flex items-center gap-3">
           <span className="text-xs text-gray-600 dark:text-gray-400 font-medium">Printer:</span>
-          <span className="text-xs text-gray-900 dark:text-gray-100 font-semibold">{printerName || "Loading..."}</span>
+          {printers.length > 1 ? (
+            <select
+              className="h-5 max-w-56 bg-transparent text-xs font-semibold text-gray-900 dark:text-gray-100"
+              value={printerName}
+              onChange={(event) => selectPrinter(event.target.value)}
+            >
+              {printers.map((printer) => (
+                <option key={printer.name} value={printer.name}>
+                  {printer.name}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <span className="text-xs text-gray-900 dark:text-gray-100 font-semibold">{printerName || "Loading..."}</span>
+          )}
+          {needsConnect && (
+            <button
+              type="button"
+              className="text-xs font-semibold text-primary underline disabled:opacity-50"
+              disabled={connecting}
+              onClick={() => {
+                void connectPrinter()
+              }}
+            >
+              {connecting ? "Connecting..." : "Connect"}
+            </button>
+          )}
         </div>
         <div className="flex items-center gap-2">
           <span className="text-xs text-gray-600 dark:text-gray-400 font-medium">Status:</span>

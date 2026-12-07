@@ -23,6 +23,11 @@ type FloorShellProps = {
   printerName: string
   printerAvailable: boolean
   websocketConnected: boolean
+  needsConnect?: boolean
+  connectingPrinter?: boolean
+  printers?: { name: string }[]
+  onSelectPrinter?: (name: string) => void
+  onConnectPrinter?: () => void
   printingPrintStatus: "idle" | "printing" | "done"
   children: ReactNode
 }
@@ -43,6 +48,11 @@ export function FloorShell({
   printerName,
   printerAvailable,
   websocketConnected,
+  needsConnect = false,
+  connectingPrinter = false,
+  printers = [],
+  onSelectPrinter,
+  onConnectPrinter,
   printingPrintStatus,
   children,
 }: FloorShellProps) {
@@ -157,7 +167,31 @@ export function FloorShell({
       >
         <div className="flex items-center gap-3">
           <span className="text-xs text-gray-600 dark:text-gray-400 font-medium">Printer:</span>
-          <span className="text-xs text-gray-900 dark:text-gray-100 font-semibold">{printerName || "Loading..."}</span>
+          {printers.length > 1 && onSelectPrinter ? (
+            <select
+              className="h-5 max-w-56 bg-transparent text-xs font-semibold text-gray-900 dark:text-gray-100"
+              value={printerName}
+              onChange={(event) => onSelectPrinter(event.target.value)}
+            >
+              {printers.map((printer) => (
+                <option key={printer.name} value={printer.name}>
+                  {printer.name}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <span className="text-xs text-gray-900 dark:text-gray-100 font-semibold">{printerName || "Loading..."}</span>
+          )}
+          {needsConnect && onConnectPrinter && (
+            <button
+              type="button"
+              className="text-xs font-semibold text-primary underline disabled:opacity-50"
+              disabled={connectingPrinter}
+              onClick={onConnectPrinter}
+            >
+              {connectingPrinter ? "Connecting..." : "Connect"}
+            </button>
+          )}
         </div>
         <div className="flex items-center gap-2">
           <span className="text-xs text-gray-600 dark:text-gray-400 font-medium">Status:</span>

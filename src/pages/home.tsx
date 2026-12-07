@@ -233,7 +233,16 @@ export default function Home() {
   const { user } = useAuth()
   const { state: sidebarState, isMobile } = useSidebar()
   const { isStockUser, isPrintingUser, isFloorUser } = useRoleFlags(user)
-  const { printerName, printerAvailable, websocketConnected } = usePrinterStatus(isFloorUser)
+  const {
+    printerName,
+    printerAvailable,
+    websocketConnected,
+    needsConnect,
+    connecting,
+    printers,
+    selectPrinter,
+    connectPrinter,
+  } = usePrinterStatus(isFloorUser)
   const {
     scaleWeight,
     scaleWeightError,
@@ -2985,6 +2994,13 @@ export default function Home() {
         printerName={printerName}
         printerAvailable={printerAvailable}
         websocketConnected={websocketConnected}
+        needsConnect={needsConnect}
+        connectingPrinter={connecting}
+        printers={printers}
+        onSelectPrinter={selectPrinter}
+        onConnectPrinter={() => {
+          void connectPrinter()
+        }}
         printingPrintStatus={printingPrintStatus}
       >
           {floorView === null ? (
