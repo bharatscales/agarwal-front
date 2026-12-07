@@ -15,12 +15,15 @@ import {
   Box,
   BarChart3,
   BookOpen,
+  RotateCcw,
 } from "lucide-react";
 import { useState, useEffect } from "react";
+import axios from "axios";
 import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { getItemsByGroupForMenu, type MenuItem as ItemMenuItem } from "@/lib/item-api";
+import api from "@/lib/axios";
 
 import {
   Sidebar,
@@ -37,6 +40,15 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -123,6 +135,8 @@ const masterItems: MenuItem[] = [
 ];
 
 
+const RESET_CONFIRMATION = "delete all";
+
 const RM_FILM_GROUP = "rm film";
 const RM_INK_GROUP = "ink";
 const RM_ADHESIVE_GROUP = "adhesive";
@@ -157,7 +171,53 @@ export function AppSidebar() {
   const [rmInkMenuItems, setRmInkMenuItems] = useState<ItemMenuItem[]>([]);
   const [rmAdhesiveMenuItems, setRmAdhesiveMenuItems] = useState<ItemMenuItem[]>([]);
   const [rmChemicalMenuItems, setRmChemicalMenuItems] = useState<ItemMenuItem[]>([]);
+  const [resetOpen, setResetOpen] = useState(false);
+  const [resetConfirmText, setResetConfirmText] = useState("");
+  const [resetError, setResetError] = useState<string | null>(null);
+  const [resetSuccess, setResetSuccess] = useState<string | null>(null);
+  const [resetting, setResetting] = useState(false);
   const isLoading = authLoading;
+
+  const openResetDialog = () => {
+    setResetConfirmText("");
+    setResetError(null);
+    setResetSuccess(null);
+    setResetOpen(true);
+  };
+
+  const handleResetOpenChange = (open: boolean) => {
+    if (resetting) return;
+    if (!open && resetSuccess) {
+      window.location.reload();
+      return;
+    }
+    setResetOpen(open);
+  };
+
+  const runMaterialReset = async () => {
+    if (resetConfirmText !== RESET_CONFIRMATION || resetting) return;
+    setResetting(true);
+    setResetError(null);
+    try {
+      const response = await api.post<{ backup_file: string }>(
+        "/maintenance/reset-material-data",
+        { confirmation: RESET_CONFIRMATION },
+        { timeout: 600000 }
+      );
+      setResetSuccess(response.data.backup_file);
+    } catch (error: unknown) {
+      let message = "Reset failed. Data was not changed.";
+      if (axios.isAxiosError(error)) {
+        const detail = error.response?.data?.detail;
+        if (typeof detail === "string" && detail.trim()) {
+          message = detail;
+        }
+      }
+      setResetError(message);
+    } finally {
+      setResetting(false);
+    }
+  };
 
   const handleNavigation = (path: string) => {
     navigate(path);
@@ -1119,6 +1179,16 @@ export function AppSidebar() {
                     Switch to {theme === "dark" ? "light" : "dark"} mode
                   </span>
                 </DropdownMenuItem>
+                {currentUser?.role === "superuser" && (
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      openResetDialog();
+                    }}
+                  >
+                    <RotateCcw className="h-4 w-4" />
+                    <span>Reset: remove all material data</span>
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem
                   onSelect={(event) => {
                     event.preventDefault();
@@ -1133,6 +1203,75 @@ export function AppSidebar() {
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
+      <Dialog open={resetOpen} onOpenChange={handleResetOpenChange}>
+        <DialogContent
+          onPointerDownOutside={(event) => {
+            if (resetting) event.preventDefault();
+          }}
+          onEscapeKeyDown={(event) => {
+            if (resetting) event.preventDefault();
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>Reset: remove all material data</DialogTitle>
+            <DialogDescription>
+              This removes stock, orders, work orders, job cards, dispatch, and print history.
+              Masters stay, including items, parties, machines, operators, users, and templates.
+              Document series and ID numbers for the removed data start again from 1.
+              A database backup is taken before anything is deleted.
+            </DialogDescription>
+          </DialogHeader>
+          {resetSuccess ? (
+            <p className="text-sm">
+              Material data has been removed. Backup saved as {resetSuccess}.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              <label className="text-sm" htmlFor="reset-confirm">
+                Type delete all to confirm
+              </label>
+              <Input
+                id="reset-confirm"
+                value={resetConfirmText}
+                onChange={(event) => setResetConfirmText(event.target.value)}
+                autoComplete="off"
+                disabled={resetting}
+              />
+              {resetError && (
+                <p className="text-sm text-destructive">{resetError}</p>
+              )}
+            </div>
+          )}
+          <DialogFooter>
+            {resetSuccess ? (
+              <Button type="button" onClick={() => window.location.reload()}>
+                Reload
+              </Button>
+            ) : (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={resetting}
+                  onClick={() => handleResetOpenChange(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  disabled={resetting || resetConfirmText !== RESET_CONFIRMATION}
+                  onClick={() => {
+                    void runMaterialReset();
+                  }}
+                >
+                  {resetting ? "Removing…" : "Remove all material data"}
+                </Button>
+              </>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Sidebar>
   );
 }
