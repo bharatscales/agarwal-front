@@ -80,7 +80,12 @@ export function WorkOrderCreateDialog({ open, onOpenChange, onCreated }: Props) 
           getAllOperators(),
         ])
         setPartyOptions(parties.map((p) => ({ value: p.id.toString(), label: p.partyCode })))
-        setMachines(machineRows.map((m) => ({ value: m.id.toString(), label: m.machineCode })))
+        const workOrderMachines = new Set(["uflex", "pelcon"])
+        setMachines(
+          machineRows
+            .filter((m) => workOrderMachines.has(m.machineCode.trim().toLowerCase()))
+            .map((m) => ({ value: m.id.toString(), label: m.machineCode }))
+        )
         setOperators(Array.from(new Set(operatorRows.map((op) => op.operatorName))))
       } catch (error) {
         console.error("Failed to load work order lookups:", error)
