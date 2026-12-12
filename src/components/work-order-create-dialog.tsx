@@ -86,7 +86,15 @@ export function WorkOrderCreateDialog({ open, onOpenChange, onCreated }: Props) 
             .filter((m) => workOrderMachines.has(m.machineCode.trim().toLowerCase()))
             .map((m) => ({ value: m.id.toString(), label: m.machineCode }))
         )
-        setOperators(Array.from(new Set(operatorRows.map((op) => op.operatorName))))
+        setOperators(
+          Array.from(
+            new Set(
+              operatorRows
+                .filter((op) => (op.operation ?? "").trim().toLowerCase() === "printing")
+                .map((op) => op.operatorName)
+            )
+          )
+        )
       } catch (error) {
         console.error("Failed to load work order lookups:", error)
       }
