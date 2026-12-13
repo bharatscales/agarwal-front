@@ -14,12 +14,8 @@ type FloorShellProps = {
   floorViewLabel: string | null
   userName?: string
   onBackToDepartments: () => void
-  isScaleConnected: boolean
-  isScaleConnecting: boolean
   scaleWeight: number | null
   scaleWeightError: string | null
-  isSerialSupported: boolean
-  onConnectScale: () => void
   printerName: string
   printerAvailable: boolean
   websocketConnected: boolean
@@ -39,12 +35,8 @@ export function FloorShell({
   floorViewLabel,
   userName,
   onBackToDepartments,
-  isScaleConnected,
-  isScaleConnecting,
   scaleWeight,
   scaleWeightError,
-  isSerialSupported,
-  onConnectScale,
   printerName,
   printerAvailable,
   websocketConnected,
@@ -127,26 +119,13 @@ export function FloorShell({
             <div className="text-[10px] uppercase tracking-wide text-gray-500 dark:text-gray-400 font-medium">
               Weight
             </div>
-            {isScaleConnected || isScaleConnecting ? (
-              <div className="text-lg font-bold tabular-nums text-gray-900 dark:text-gray-100">
-                {scaleWeightError
-                  ? scaleWeightError
-                  : scaleWeight != null
-                    ? `${Number(scaleWeight).toFixed(2)} kg`
-                    : "…"}
-              </div>
-            ) : (
-              <Button
-                type="button"
-                variant="default"
-                size="sm"
-                className="h-8 min-w-[90px] px-3 text-xs font-semibold"
-                onClick={onConnectScale}
-                disabled={!isSerialSupported || isScaleConnecting}
-              >
-                {!isSerialSupported ? "No Serial" : "Connect"}
-              </Button>
-            )}
+            <div className="text-lg font-bold tabular-nums text-gray-900 dark:text-gray-100">
+              {scaleWeightError
+                ? scaleWeightError
+                : scaleWeight != null
+                  ? `${Number(scaleWeight).toFixed(2)} kg`
+                  : "…"}
+            </div>
           </div>
         </div>
       </div>
@@ -189,7 +168,7 @@ export function FloorShell({
               disabled={connectingPrinter}
               onClick={onConnectPrinter}
             >
-              {connectingPrinter ? "Connecting..." : "Connect"}
+              {connectingPrinter ? "Connecting..." : "BS Connect"}
             </button>
           )}
         </div>

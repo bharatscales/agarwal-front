@@ -1418,7 +1418,7 @@ export default function StockEntryItems() {
                 void connectPrinter()
               }}
             >
-              {connecting ? "Connecting..." : "Connect"}
+              {connecting ? "Connecting..." : "BS Connect"}
             </button>
           )}
         </div>

@@ -1,81 +1,52 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
-export function useScaleConnection() {
+import { getPrintToken, getScale } from "@/lib/print-server"
+
+export function useScaleConnection(enabled: boolean) {
   const [scaleWeight, setScaleWeight] = useState<number | null>(null)
   const [scaleWeightError, setScaleWeightError] = useState<string | null>(null)
-  const [isSerialSupported] = useState(
-    () => typeof navigator !== "undefined" && "serial" in navigator
-  )
-  const [isScaleConnecting, setIsScaleConnecting] = useState(false)
-  const [isScaleConnected, setIsScaleConnected] = useState(false)
 
-  const connectScale = async () => {
-    if (!isSerialSupported) {
-      setScaleWeight(null)
-      setScaleWeightError("Not supported")
-      return
-    }
-    try {
-      setIsScaleConnecting(true)
-      setScaleWeightError(null)
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const port = await (navigator as any).serial.requestPort()
-      await port.open({ baudRate: 9600 })
+  useEffect(() => {
+    if (!enabled) return
+    let stop = false
 
-      setIsScaleConnecting(false)
-      setIsScaleConnected(true)
-
-      const textDecoder = new TextDecoderStream()
-      const readableStreamClosed = port.readable.pipeTo(textDecoder.writable)
-      const reader = textDecoder.readable.getReader()
-
-      ;(async () => {
-        try {
-          // eslint-disable-next-line no-constant-condition
-          while (true) {
-            const { value, done } = await reader.read()
-            if (done) break
-            if (!value) continue
-
-            const text = String(value).trim()
-            const match = text.match(/-?\d+(\.\d+)?/)
-            if (match) {
-              const parsed = parseFloat(match[0])
-              if (!Number.isNaN(parsed)) {
-                setScaleWeight(parsed)
-              }
-            }
-          }
-        } catch (err) {
-          setScaleWeight(null)
-          if (!(err instanceof Error && err.name === "AbortError")) {
-            setScaleWeightError("Read error")
-          }
-        } finally {
-          setIsScaleConnected(false)
-          try {
-            reader.releaseLock()
-            await readableStreamClosed
-            await port.close()
-          } catch {
-            // ignore close errors
-          }
+    const tick = async () => {
+      const token = getPrintToken()
+      if (!token) {
+        if (stop) return
+        setScaleWeight(null)
+        setScaleWeightError("Not connected")
+        return
+      }
+      try {
+        const reading = await getScale(token)
+        if (stop) return
+        if (reading.connected && reading.weight != null) {
+          setScaleWeight(reading.weight)
+          setScaleWeightError(null)
+          return
         }
-      })()
-    } catch (err) {
-      setIsScaleConnecting(false)
-      setIsScaleConnected(false)
-      setScaleWeight(null)
-      setScaleWeightError(err instanceof Error ? err.message : "Connection failed")
+        setScaleWeight(null)
+        setScaleWeightError("No scale")
+      } catch {
+        if (stop) return
+        setScaleWeight(null)
+        setScaleWeightError("Server off")
+      }
     }
-  }
+
+    void tick()
+    const interval = window.setInterval(() => {
+      void tick()
+    }, 400)
+    return () => {
+      stop = true
+      window.clearInterval(interval)
+    }
+  }, [enabled])
 
   return {
     scaleWeight,
     scaleWeightError,
-    isSerialSupported,
-    isScaleConnecting,
-    isScaleConnected,
-    connectScale,
   }
 }

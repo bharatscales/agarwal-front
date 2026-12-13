@@ -246,11 +246,7 @@ export default function Home() {
   const {
     scaleWeight,
     scaleWeightError,
-    isSerialSupported,
-    isScaleConnecting,
-    isScaleConnected,
-    connectScale,
-  } = useScaleConnection()
+  } = useScaleConnection(isFloorUser)
   const [floorView, setFloorView] = useState<FloorDepartmentId | null>(() => readFloorView())
   const [homeDispatchOpen, setHomeDispatchOpen] = useState(false)
   const pendingWorkOrderIds = useRef(readSelectedWorkOrderIds())
@@ -2985,12 +2981,8 @@ export default function Home() {
         floorViewLabel={floorViewLabel}
         userName={user?.username}
         onBackToDepartments={() => setFloorView(null)}
-        isScaleConnected={isScaleConnected}
-        isScaleConnecting={isScaleConnecting}
         scaleWeight={scaleWeight}
         scaleWeightError={scaleWeightError}
-        isSerialSupported={isSerialSupported}
-        onConnectScale={connectScale}
         printerName={printerName}
         printerAvailable={printerAvailable}
         websocketConnected={websocketConnected}

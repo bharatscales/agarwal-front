@@ -7,6 +7,14 @@ export type LocalPrinter = {
   canRaw?: boolean
 }
 
+export type ScaleReading = {
+  connected: boolean
+  port: string
+  baud: number
+  weight: number | null
+  error: string
+}
+
 type LocalInit = RequestInit & { targetAddressSpace?: "loopback" }
 
 export function getPrintToken(): string {
@@ -84,6 +92,21 @@ export function connectPrintServer(): Promise<string> {
     }
     window.addEventListener("message", onMessage)
   })
+}
+
+export async function getScale(token: string): Promise<ScaleReading> {
+  const response = await localFetch(`${AGENT_URL}/scale`, {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  const body = await response.json().catch(() => ({}))
+  if (!response.ok) throw new Error(body.error || "Could not read the scale")
+  return {
+    connected: Boolean(body.connected),
+    port: body.port || "",
+    baud: Number(body.baud) || 0,
+    weight: typeof body.weight === "number" ? body.weight : null,
+    error: body.error || "",
+  }
 }
 
 export async function listPrinters(token: string): Promise<LocalPrinter[]> {
