@@ -139,6 +139,11 @@ const generateJsonTemplate = (type: string, fileType: string): string => {
           y: 50,
           data: "your image code"
         }, null, 2)
+      case "raw_zpl":
+        return JSON.stringify({
+          type: "RAW",
+          data: "^FO50,50^A0N,30^FDyour data^FS"
+        }, null, 2)
       default:
         return ""
     }
@@ -918,6 +923,7 @@ export default function Template() {
                               <SelectItem value="field_block">Field Block</SelectItem>
                               <SelectItem value="qr_code">QR Code</SelectItem>
                               <SelectItem value="image">Image</SelectItem>
+                              <SelectItem value="raw_zpl">Raw ZPL</SelectItem>
                             </>
                           ) : formData.fileType === "PDF" ? (
                             <>
@@ -1151,6 +1157,7 @@ export default function Template() {
                               <SelectItem value="field_block">Field Block</SelectItem>
                               <SelectItem value="qr_code">QR Code</SelectItem>
                               <SelectItem value="image">Image</SelectItem>
+                              <SelectItem value="raw_zpl">Raw ZPL</SelectItem>
                             </>
                           ) : editFormData.fileType === "PDF" ? (
                             <>
