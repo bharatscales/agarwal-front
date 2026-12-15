@@ -96,6 +96,7 @@ const formVariables: Record<string, string[]> = {
     "roll.createdAt",
     "roll.inputWeight",
     "roll.noOfTag",
+    "roll.noOfCuts",
     "roll.remark",
     "roll.size",
     "roll.micron",

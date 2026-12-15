@@ -364,6 +364,7 @@ export const addPrintedRoll = async (
       ink_gsm: payload.inkGsm,
       ink_gsm_by_ink_wt: payload.inkGsmByInkWt,
       no_of_tag: payload.noOfTag ?? undefined,
+      no_of_cuts: payload.noOfCuts ?? undefined,
       operator_name: payload.operatorName || undefined,
       shift: payload.shift || undefined,
       remark: payload.remark || undefined,
