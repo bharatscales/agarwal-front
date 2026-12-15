@@ -584,23 +584,55 @@ export function PrintingPanel(props: PrintingPanelProps) {
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
-                      <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Job card</th>
-                      <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Structure</th>
-                      <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Size</th>
-                      <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Micron</th>
-                      <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Input weight (kg)</th>
-                      <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Output weight (kg)</th>
-                      <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Meter</th>
-                      <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Plain wastage (kg)</th>
-                      <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Printed wastage (kg)</th>
-                      <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">No of cuts</th>
-                      <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">No of tag</th>
-                      <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Reason of tag</th>
-                      <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Ink gsm</th>
-                      <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Ink gsm (by ink wt)</th>
-                      <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Balance weight (kg)</th>
-                      <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Roll continue</th>
-                      <th className="text-right py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300"> </th>
+                      <th className="text-left py-1.5 px-1.5 font-medium text-gray-700 dark:text-gray-300 leading-tight whitespace-normal">
+                        Job<br />card
+                      </th>
+                      <th className="text-left py-1.5 px-1.5 font-medium text-gray-700 dark:text-gray-300 leading-tight whitespace-normal">
+                        Structure
+                      </th>
+                      <th className="text-left py-1.5 px-1.5 font-medium text-gray-700 dark:text-gray-300 leading-tight whitespace-normal">
+                        Size
+                      </th>
+                      <th className="text-left py-1.5 px-1.5 font-medium text-gray-700 dark:text-gray-300 leading-tight whitespace-normal">
+                        Micron
+                      </th>
+                      <th className="text-left py-1.5 px-1.5 font-medium text-gray-700 dark:text-gray-300 leading-tight whitespace-normal">
+                        Input<br />weight<br />(kg)
+                      </th>
+                      <th className="text-left py-1.5 px-1.5 font-medium text-gray-700 dark:text-gray-300 leading-tight whitespace-normal">
+                        Output<br />weight<br />(kg)
+                      </th>
+                      <th className="text-left py-1.5 px-1.5 font-medium text-gray-700 dark:text-gray-300 leading-tight whitespace-normal">
+                        Meter
+                      </th>
+                      <th className="text-left py-1.5 px-1.5 font-medium text-gray-700 dark:text-gray-300 leading-tight whitespace-normal">
+                        Plain<br />wastage<br />(kg)
+                      </th>
+                      <th className="text-left py-1.5 px-1.5 font-medium text-gray-700 dark:text-gray-300 leading-tight whitespace-normal">
+                        Printed<br />wastage<br />(kg)
+                      </th>
+                      <th className="text-left py-1.5 px-1.5 font-medium text-gray-700 dark:text-gray-300 leading-tight whitespace-normal">
+                        No of<br />cuts
+                      </th>
+                      <th className="text-left py-1.5 px-1.5 font-medium text-gray-700 dark:text-gray-300 leading-tight whitespace-normal">
+                        No of<br />tag
+                      </th>
+                      <th className="text-left py-1.5 px-1.5 font-medium text-gray-700 dark:text-gray-300 leading-tight whitespace-normal min-w-[9rem]">
+                        Reason of tag
+                      </th>
+                      <th className="text-left py-1.5 px-1.5 font-medium text-gray-700 dark:text-gray-300 leading-tight whitespace-normal">
+                        Ink<br />gsm
+                      </th>
+                      <th className="text-left py-1.5 px-1.5 font-medium text-gray-700 dark:text-gray-300 leading-tight whitespace-normal">
+                        Ink gsm<br />(by ink wt)
+                      </th>
+                      <th className="text-left py-1.5 px-1.5 font-medium text-gray-700 dark:text-gray-300 leading-tight whitespace-normal">
+                        Balance<br />weight<br />(kg)
+                      </th>
+                      <th className="text-left py-1.5 px-1.5 font-medium text-gray-700 dark:text-gray-300 leading-tight whitespace-normal">
+                        Roll<br />continue
+                      </th>
+                      <th className="text-right py-1.5 px-1.5 font-medium text-gray-700 dark:text-gray-300"> </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -669,13 +701,14 @@ export function PrintingPanel(props: PrintingPanelProps) {
                             }
                           }}
                         >
-                          <td className="py-1.5 px-2 text-gray-900 dark:text-gray-100">{jobCardNumber}</td>
-                          <td className="py-1.5 px-2 text-gray-600 dark:text-gray-400">{roll.item_name ?? roll.itemName ?? "—"}</td>
-                          <td className="py-1.5 px-2 text-gray-600 dark:text-gray-400">{roll.size != null ? String(roll.size) : "—"}</td>
-                          <td className="py-1.5 px-2 text-gray-600 dark:text-gray-400">{roll.micron != null ? String(roll.micron) : "—"}</td>
-                          <td className="py-1.5 px-2 text-gray-600 dark:text-gray-400">{formatWeightWithMeter(roll.netweight, roll.meter)}</td>
-                          <td className="py-1.5 px-2" onClick={(e) => e.stopPropagation()}>
+                          <td className="py-1.5 px-1.5 text-gray-900 dark:text-gray-100">{jobCardNumber}</td>
+                          <td className="py-1.5 px-1.5 text-gray-600 dark:text-gray-400">{roll.item_name ?? roll.itemName ?? "—"}</td>
+                          <td className="py-1.5 px-1.5 text-gray-600 dark:text-gray-400">{roll.size != null ? String(roll.size) : "—"}</td>
+                          <td className="py-1.5 px-1.5 text-gray-600 dark:text-gray-400">{roll.micron != null ? String(roll.micron) : "—"}</td>
+                          <td className="py-1.5 px-1.5 text-gray-600 dark:text-gray-400 whitespace-nowrap">{formatWeightWithMeter(roll.netweight, roll.meter)}</td>
+                          <td className="py-1.5 px-1.5" onClick={(e) => e.stopPropagation()}>
                             <NonNegativeDecimalInput
+                              className="h-7 w-14 px-1 text-xs"
                               disabled={!isSelected}
                               value={isSelected ? printingAddRollForm.netweight : ""}
                               onValueChange={(nextValue) =>
@@ -685,11 +718,11 @@ export function PrintingPanel(props: PrintingPanelProps) {
                               }
                             />
                           </td>
-                          <td className="py-1.5 px-2" onClick={(e) => e.stopPropagation()}>
+                          <td className="py-1.5 px-1.5" onClick={(e) => e.stopPropagation()}>
                             <Input
                               type="number"
                               step="1"
-                              className="h-7 w-20 px-1.5 text-xs"
+                              className="h-7 w-12 px-1 text-xs"
                               disabled={!isSelected}
                               value={isSelected ? printingAddRollForm.meter : ""}
                               onChange={(e) =>
@@ -699,8 +732,9 @@ export function PrintingPanel(props: PrintingPanelProps) {
                               }
                             />
                           </td>
-                          <td className="py-1.5 px-2" onClick={(e) => e.stopPropagation()}>
+                          <td className="py-1.5 px-1.5" onClick={(e) => e.stopPropagation()}>
                             <NonNegativeDecimalInput
+                              className="h-7 w-14 px-1 text-xs"
                               disabled={!isSelected}
                               value={isSelected ? printingAddRollForm.plainWastage : ""}
                               onValueChange={(nextValue) =>
@@ -710,8 +744,9 @@ export function PrintingPanel(props: PrintingPanelProps) {
                               }
                             />
                           </td>
-                          <td className="py-1.5 px-2" onClick={(e) => e.stopPropagation()}>
+                          <td className="py-1.5 px-1.5" onClick={(e) => e.stopPropagation()}>
                             <NonNegativeDecimalInput
+                              className="h-7 w-14 px-1 text-xs"
                               disabled={!isSelected}
                               value={isSelected ? printingAddRollForm.printedWastage : ""}
                               onValueChange={(nextValue) =>
@@ -721,12 +756,12 @@ export function PrintingPanel(props: PrintingPanelProps) {
                               }
                             />
                           </td>
-                          <td className="py-1.5 px-2" onClick={(e) => e.stopPropagation()}>
+                          <td className="py-1.5 px-1.5" onClick={(e) => e.stopPropagation()}>
                             <Input
                               type="number"
                               min={0}
                               step="1"
-                              className="h-7 w-16 px-1.5 text-xs"
+                              className="h-7 w-12 px-1 text-xs"
                               disabled={!isSelected}
                               value={isSelected ? printingAddRollForm.noOfCuts ?? "" : ""}
                               onChange={(e) =>
@@ -736,12 +771,12 @@ export function PrintingPanel(props: PrintingPanelProps) {
                               }
                             />
                           </td>
-                          <td className="py-1.5 px-2" onClick={(e) => e.stopPropagation()}>
+                          <td className="py-1.5 px-1.5" onClick={(e) => e.stopPropagation()}>
                             <Input
                               type="number"
                               min={0}
                               step="1"
-                              className="h-7 w-16 px-1.5 text-xs"
+                              className="h-7 w-12 px-1 text-xs"
                               disabled={!isSelected}
                               value={isSelected ? printingAddRollForm.noOfTag ?? "" : ""}
                               onChange={(e) =>
@@ -751,7 +786,7 @@ export function PrintingPanel(props: PrintingPanelProps) {
                               }
                             />
                           </td>
-                          <td className="py-1.5 px-2" onClick={(e) => e.stopPropagation()}>
+                          <td className="py-1.5 px-1.5" onClick={(e) => e.stopPropagation()}>
                             <Input
                               type="text"
                               className="h-7 w-36 px-1.5 text-xs"
@@ -764,9 +799,9 @@ export function PrintingPanel(props: PrintingPanelProps) {
                               }
                             />
                           </td>
-                          <td className="py-1.5 px-2" onClick={(e) => e.stopPropagation()}>
+                          <td className="py-1.5 px-1.5" onClick={(e) => e.stopPropagation()}>
                             <NonNegativeDecimalInput
-                              className="h-7 w-16 px-1.5 text-xs"
+                              className="h-7 w-12 px-1 text-xs"
                               disabled={!isSelected}
                               value={isSelected ? printingAddRollForm.inkGsm : ""}
                               onValueChange={(nextValue) =>
@@ -776,12 +811,12 @@ export function PrintingPanel(props: PrintingPanelProps) {
                               }
                             />
                           </td>
-                          <td className="py-1.5 px-2" onClick={(e) => e.stopPropagation()}>
+                          <td className="py-1.5 px-1.5" onClick={(e) => e.stopPropagation()}>
                             <Input
                               type="text"
                               inputMode="decimal"
                               autoComplete="off"
-                              className="h-7 w-20 px-1.5 text-xs"
+                              className="h-7 w-14 px-1 text-xs"
                               disabled
                               readOnly
                               value={
@@ -791,8 +826,9 @@ export function PrintingPanel(props: PrintingPanelProps) {
                               }
                             />
                           </td>
-                          <td className="py-1.5 px-2" onClick={(e) => e.stopPropagation()}>
+                          <td className="py-1.5 px-1.5" onClick={(e) => e.stopPropagation()}>
                             <NonNegativeDecimalInput
+                              className="h-7 w-14 px-1 text-xs"
                               disabled={!isSelected || Boolean(isSelected && printingAddRollForm.semiConsumed)}
                               value={
                                 isSelected
@@ -853,7 +889,7 @@ export function PrintingPanel(props: PrintingPanelProps) {
                               }}
                             />
                           </td>
-                          <td className="py-1.5 px-2" onClick={(e) => e.stopPropagation()}>
+                          <td className="py-1.5 px-1.5" onClick={(e) => e.stopPropagation()}>
                             <Checkbox
                               checked={Boolean(isSelected && printingAddRollForm.semiConsumed)}
                               disabled={
@@ -910,7 +946,7 @@ export function PrintingPanel(props: PrintingPanelProps) {
                               }}
                             />
                           </td>
-                          <td className="py-1.5 px-2 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                          <td className="py-1.5 px-1.5 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                             <Button
                               type="button"
                               variant="ghost"
