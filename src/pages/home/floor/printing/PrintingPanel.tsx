@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { WorkOrderCreateDialog } from "@/components/work-order-create-dialog"
 import { formatWeightWithMeter, inkGsmByInkWt } from "@/lib/film-calc"
+import { newRollCreatedAt } from "@/lib/roll-created-at"
 import { getItemsByGroupForMenu, type MenuItem } from "@/lib/item-api"
 import {
   closeRollWithoutOutput,
@@ -1015,6 +1016,7 @@ export function PrintingPanel(props: PrintingPanelProps) {
                         },
                         jobCard: { id: form.jobCardId, jobCardNumber: form.jobCardNumber },
                         roll: {
+                          createdAt: newRollCreatedAt(),
                           size: form.size ? parseFloat(form.size) : undefined,
                           micron: form.micron ? parseFloat(form.micron) : undefined,
                           netweight: netweightValue,

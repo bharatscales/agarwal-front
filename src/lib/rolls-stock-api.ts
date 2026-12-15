@@ -103,6 +103,7 @@ type RollsStockResponse = {
   parent_roll_ids?: number[] | null
   consumed?: boolean
   consumed_at?: string | null
+  created_at?: string | null
   job_card_number?: string | null
   parent_rolls?: Array<{
     id: number
@@ -176,6 +177,7 @@ const mapRollsStock = (rollsStock: RollsStockResponse) => ({
   parentRollIds: rollsStock.parent_roll_ids ?? null,
   consumed: rollsStock.consumed ?? false,
   consumedAt: rollsStock.consumed_at ?? null,
+  createdAt: rollsStock.created_at ?? null,
   jobCardNumber: rollsStock.job_card_number ?? null,
   parentRolls: (rollsStock.parent_rolls ?? []).map((parent) => ({
     id: parent.id,

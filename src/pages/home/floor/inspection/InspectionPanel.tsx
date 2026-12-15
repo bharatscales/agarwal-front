@@ -25,6 +25,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { formatWeightWithMeter } from "@/lib/film-calc"
+import { formatRollCreatedAt, newRollCreatedAt } from "@/lib/roll-created-at"
 import {
   hasSemiConsumeChoice,
   NonNegativeDecimalInput,
@@ -273,6 +274,7 @@ export function InspectionPanel(props: InspectionPanelProps) {
         },
         roll: {
           id: r.id,
+          createdAt: formatRollCreatedAt(r.createdAt),
           barcode: r.barcode,
           size: r.size,
           micron: r.micron,
@@ -1057,6 +1059,7 @@ export function InspectionPanel(props: InspectionPanelProps) {
                         },
                         jobCard: { id: form.jobCardId, jobCardNumber: form.jobCardNumber },
                         roll: {
+                          createdAt: newRollCreatedAt(),
                           size: form.size ? parseFloat(form.size) : undefined,
                           micron: form.micron ? parseFloat(form.micron) : undefined,
                           netweight: outputWeight,

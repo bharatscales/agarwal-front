@@ -35,6 +35,7 @@ import {
 } from "@/lib/work-order-api"
 import type { WorkOrderMaster } from "@/components/columns/work-order-columns"
 import { getItemBom, specsFromFgBom } from "@/lib/item-api"
+import { formatRollCreatedAt } from "@/lib/roll-created-at"
 import {
   allowedWipStagesForDept,
   isAllowedWipStage,
@@ -418,6 +419,7 @@ export default function Home() {
         },
         roll: {
           id: r.id,
+          createdAt: formatRollCreatedAt(r.createdAt),
           barcode: r.barcode,
           size: r.size,
           micron: r.micron,

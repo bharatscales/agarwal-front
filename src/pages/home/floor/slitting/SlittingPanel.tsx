@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { formatWeightWithMeter } from "@/lib/film-calc"
+import { formatRollCreatedAt, newRollCreatedAt } from "@/lib/roll-created-at"
 import { deleteProducedRoll, jobCardApiErrorMessage, updateProducedRoll } from "@/lib/job-card-api"
 import { getAllMachines } from "@/lib/machine-api"
 import { NonNegativeDecimalInput, parseNonNegativeDecimal } from "@/lib/non-negative-decimal-input"
@@ -303,6 +304,7 @@ export function SlittingPanel(props: SlittingPanelProps) {
         },
         roll: {
           id: r.id,
+          createdAt: formatRollCreatedAt(r.createdAt),
           barcode: r.barcode,
           size: r.size,
           jobRepeat: r.jobRepeat,
@@ -544,6 +546,7 @@ export function SlittingPanel(props: SlittingPanelProps) {
                 jobCard: { id: form.jobCardId, jobCardNumber: form.jobCardNumber },
                 roll: {
                   id: roll.id,
+                  createdAt: newRollCreatedAt(),
                   barcode: roll.barcode,
                   size: roll.size,
                   netweight: roll.netweight,

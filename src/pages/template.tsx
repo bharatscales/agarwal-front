@@ -91,6 +91,7 @@ const formVariables: Record<string, string[]> = {
     "jobCard.jobCardNumber",
     "roll.id",
     "roll.barcode",
+    "roll.createdAt",
     "roll.size",
     "roll.micron",
     "roll.netweight",
