@@ -593,8 +593,8 @@ export function PrintingPanel(props: PrintingPanelProps) {
                       <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Meter</th>
                       <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Plain wastage (kg)</th>
                       <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Printed wastage (kg)</th>
-                      <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">No of tag</th>
                       <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">No of cuts</th>
+                      <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">No of tag</th>
                       <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Reason of tag</th>
                       <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Ink gsm</th>
                       <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Ink gsm (by ink wt)</th>
@@ -728,10 +728,10 @@ export function PrintingPanel(props: PrintingPanelProps) {
                               step="1"
                               className="h-7 w-16 px-1.5 text-xs"
                               disabled={!isSelected}
-                              value={isSelected ? printingAddRollForm.noOfTag ?? "" : ""}
+                              value={isSelected ? printingAddRollForm.noOfCuts ?? "" : ""}
                               onChange={(e) =>
                                 setPrintingAddRollForm((prev: any) =>
-                                  prev && prev.roll.id === roll.id ? { ...prev, noOfTag: e.target.value } : prev
+                                  prev && prev.roll.id === roll.id ? { ...prev, noOfCuts: e.target.value } : prev
                                 )
                               }
                             />
@@ -743,10 +743,10 @@ export function PrintingPanel(props: PrintingPanelProps) {
                               step="1"
                               className="h-7 w-16 px-1.5 text-xs"
                               disabled={!isSelected}
-                              value={isSelected ? printingAddRollForm.noOfCuts ?? "" : ""}
+                              value={isSelected ? printingAddRollForm.noOfTag ?? "" : ""}
                               onChange={(e) =>
                                 setPrintingAddRollForm((prev: any) =>
-                                  prev && prev.roll.id === roll.id ? { ...prev, noOfCuts: e.target.value } : prev
+                                  prev && prev.roll.id === roll.id ? { ...prev, noOfTag: e.target.value } : prev
                                 )
                               }
                             />
@@ -1362,16 +1362,6 @@ export function PrintingPanel(props: PrintingPanelProps) {
               onValueChange={(inkGsm) => setPrintingEditForm((prev) => ({ ...prev, inkGsm }))}
             />
           </ProducedRollEditField>
-          <ProducedRollEditField label="No of tag">
-            <Input
-              type="number"
-              min={0}
-              step="1"
-              className={producedRollEditInputClassName}
-              value={printingEditForm.noOfTag}
-              onChange={(e) => setPrintingEditForm((prev) => ({ ...prev, noOfTag: e.target.value }))}
-            />
-          </ProducedRollEditField>
           <ProducedRollEditField label="No of cuts">
             <Input
               type="number"
@@ -1380,6 +1370,16 @@ export function PrintingPanel(props: PrintingPanelProps) {
               className={producedRollEditInputClassName}
               value={printingEditForm.noOfCuts}
               onChange={(e) => setPrintingEditForm((prev) => ({ ...prev, noOfCuts: e.target.value }))}
+            />
+          </ProducedRollEditField>
+          <ProducedRollEditField label="No of tag">
+            <Input
+              type="number"
+              min={0}
+              step="1"
+              className={producedRollEditInputClassName}
+              value={printingEditForm.noOfTag}
+              onChange={(e) => setPrintingEditForm((prev) => ({ ...prev, noOfTag: e.target.value }))}
             />
           </ProducedRollEditField>
           <ProducedRollEditField label="Reason of tag">
