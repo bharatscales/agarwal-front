@@ -406,6 +406,16 @@ export default function Home() {
     if (!wo || !wipPrintingTemplate) return
     try {
       setPrintingCreateChildLoading(true)
+      const sortedProduced = [...printingChildRollsFromDb].sort((a: any, b: any) => {
+        const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0
+        const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0
+        if (aTime !== bTime) return aTime - bTime
+        return Number(a.id || 0) - Number(b.id || 0)
+      })
+      const sequenceIndex = sortedProduced.findIndex((row: any) => row.id === r.id)
+      const producedSequence = sequenceIndex >= 0 ? sequenceIndex + 1 : sortedProduced.length
+      const barcode = r.barcode || ""
+      const displayRollNo = barcode ? `${producedSequence} - ${barcode}` : String(producedSequence)
       const printData = {
         workOrder: {
           id: wo.id,
@@ -429,7 +439,9 @@ export default function Home() {
         roll: {
           id: r.id,
           createdAt: formatRollCreatedAt(r.createdAt),
-          barcode: r.barcode,
+          barcode,
+          sequence: producedSequence,
+          displayRollNo,
           inputWeight: r.parentNetweight,
           noOfTag: r.noOfTag,
           noOfCuts: r.noOfCuts,

@@ -1124,6 +1124,38 @@ export function PrintingPanel(props: PrintingPanelProps) {
                       form.roll?.netweight != null && form.roll.netweight !== ""
                         ? Number(form.roll.netweight)
                         : undefined
+                    const createdRoll = await addPrintedRoll(form.jobCardId, {
+                      itemId: wo.itemId,
+                      rollno: "",
+                      size: form.size ? parseFloat(form.size) : undefined,
+                      micron: form.micron ? parseFloat(form.micron) : undefined,
+                      netweight: netweightValue,
+                      meter: roundedMeterValue,
+                      grossweight: netweightValue,
+                      wastage: wastageValue,
+                      plainWastage: plainWastageValue ?? undefined,
+                      printedWastage: printedWastageValue ?? undefined,
+                      inkGsm: inkGsmValue ?? undefined,
+                      inkGsmByInkWt: inkGsmByInkWtValue ?? undefined,
+                      noOfTag: noOfTagValue,
+                      noOfCuts: noOfCutsValue,
+                      operatorName: form.operatorName || undefined,
+                      remark: (form.remark || "").trim() || undefined,
+                      shift: form.shift || undefined,
+                      gradeId: form.parent.gradeId,
+                      parentRollIds: parentIds,
+                      parentBalanceWeights,
+                      parentSemiConsumed,
+                      weightAtTime: netweightValue,
+                      balanceWeight: semiConsumed ? undefined : (balanceValue ?? undefined),
+                      semiConsumed,
+                    })
+                    const producedSequence = printingChildRollsFromDb.length + 1
+                    const createdBarcode = createdRoll.barcode || ""
+                    const displayRollNo = createdBarcode
+                      ? `${producedSequence} - ${createdBarcode}`
+                      : String(producedSequence)
+                    getRollsStockByWorkOrder(wo.id, "wip_printed").then(setPrintingChildRollsFromDb)
                     if (wipPrintingTemplate) {
                       const printData = {
                         workOrder: {
@@ -1148,6 +1180,10 @@ export function PrintingPanel(props: PrintingPanelProps) {
                           shift: form.shift ?? "",
                         },
                         roll: {
+                          id: createdRoll.id,
+                          barcode: createdBarcode,
+                          sequence: producedSequence,
+                          displayRollNo,
                           createdAt: newRollCreatedAt(),
                           inputWeight,
                           noOfTag: noOfTagValue,
@@ -1193,33 +1229,6 @@ export function PrintingPanel(props: PrintingPanelProps) {
                         }
                       }, 1000)
                     }
-                    await addPrintedRoll(form.jobCardId, {
-                      itemId: wo.itemId,
-                      rollno: "",
-                      size: form.size ? parseFloat(form.size) : undefined,
-                      micron: form.micron ? parseFloat(form.micron) : undefined,
-                      netweight: netweightValue,
-                      meter: roundedMeterValue,
-                      grossweight: netweightValue,
-                      wastage: wastageValue,
-                      plainWastage: plainWastageValue ?? undefined,
-                      printedWastage: printedWastageValue ?? undefined,
-                      inkGsm: inkGsmValue ?? undefined,
-                      inkGsmByInkWt: inkGsmByInkWtValue ?? undefined,
-                      noOfTag: noOfTagValue,
-                      noOfCuts: noOfCutsValue,
-                      operatorName: form.operatorName || undefined,
-                      remark: (form.remark || "").trim() || undefined,
-                      shift: form.shift || undefined,
-                      gradeId: form.parent.gradeId,
-                      parentRollIds: parentIds,
-                      parentBalanceWeights,
-                      parentSemiConsumed,
-                      weightAtTime: netweightValue,
-                      balanceWeight: semiConsumed ? undefined : (balanceValue ?? undefined),
-                      semiConsumed,
-                    })
-                    getRollsStockByWorkOrder(wo.id, "wip_printed").then(setPrintingChildRollsFromDb)
                     if (semiConsumed) {
                       setPrintingFormCommittedForRollId(null)
                       setPrintingAddRollForm((prev: any) =>
@@ -1247,11 +1256,7 @@ export function PrintingPanel(props: PrintingPanelProps) {
                     setPrintingRollsRefreshKey((key: number) => key + 1)
                     setPrintingConsumedRefreshKey((key) => key + 1)
                   } catch {
-                    setPrintingCreateChildMessage(
-                      wipPrintingTemplate
-                        ? "Failed to print label. Roll not added or movement not recorded."
-                        : "Failed to add roll or record movement."
-                    )
+                    setPrintingCreateChildMessage("Failed to add roll, record movement, or print label.")
                   } finally {
                     setPrintingCreateChildLoading(false)
                   }
