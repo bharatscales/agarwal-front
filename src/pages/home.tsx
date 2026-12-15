@@ -2296,7 +2296,10 @@ export default function Home() {
                 jobCardNumber: first.jobCardNumber,
                 jobCardId: first.jobCardId,
                 roll: first.roll,
-                parent: { gradeId: undefined },
+                parent: {
+                  gradeId: undefined,
+                  density: first.roll.itemDensity ?? first.roll.item_density ?? undefined,
+                },
                 size: first.roll.size != null ? String(first.roll.size) : "",
                 micron: first.roll.micron != null ? String(first.roll.micron) : "",
                 netweight: "",

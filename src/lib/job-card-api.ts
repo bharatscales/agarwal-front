@@ -170,6 +170,9 @@ export type CurrentRoll = {
   balance_weight?: number | null
   balanceWeight?: number | null
   meter?: number | null
+  item_density?: number | null
+  itemDensity?: number | null
+  gsm?: number | null
 }
 
 type CurrentRollResponse = {

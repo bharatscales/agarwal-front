@@ -59,7 +59,12 @@ export const netWeightFromMeter = (
   return round2((m * d * size * thick) / 1_000_000)
 }
 
-/** Ink gsm from weight gain on the consumed RM film. */
+/**
+ * Ink gsm (by ink wt) from weight gain vs input.
+ * weightDiff = output − input
+ * filmGsm = gsm ?? density × micron
+ * inkGsmByInkWt = (weightDiff × filmGsm) / input
+ */
 export const inkGsmByInkWt = (params: {
   inputKg: number | null | undefined
   outputKg: number | null | undefined
@@ -68,16 +73,16 @@ export const inkGsmByInkWt = (params: {
   balanceKg?: number | null
   density: number | null | undefined
   micron: number | null | undefined
+  gsm?: number | null | undefined
 }): number | null => {
   const input = toPositiveNumber(params.inputKg)
-  const density = toPositiveNumber(params.density)
-  const micron = toPositiveNumber(params.micron)
-  if (input == null || density == null || micron == null) return null
-  const consumed = input - (params.plainWastageKg || 0) - (params.balanceKg || 0)
-  if (!(consumed > 0)) return null
-  const weightGain = (params.outputKg || 0) + (params.printedWastageKg || 0) - consumed
-  if (weightGain <= 0) return 0
-  return round2((weightGain * density * micron) / consumed)
+  const output = toPositiveNumber(params.outputKg)
+  if (input == null || output == null) return null
+  const gsm = toPositiveNumber(params.gsm) ?? filmGsm(params.density, params.micron)
+  if (gsm == null) return null
+  const weightDiff = output - input
+  if (weightDiff <= 0) return 0
+  return round2((weightDiff * gsm) / input)
 }
 
 export type FilmAutofillChangedField = "netweight" | "meter" | "size" | "micron" | "itemId"

@@ -261,11 +261,9 @@ export function PrintingPanel(props: PrintingPanelProps) {
     return inkGsmByInkWt({
       inputKg: roll.netweight,
       outputKg: parseNonNegativeDecimal(printingAddRollForm.netweight || ""),
-      plainWastageKg: parseNonNegativeDecimal(printingAddRollForm.plainWastage || "") ?? 0,
-      printedWastageKg: parseNonNegativeDecimal(printingAddRollForm.printedWastage || "") ?? 0,
-      balanceKg: parseNonNegativeDecimal(printingAddRollForm.balanceweight || "") ?? 0,
       density: printingAddRollForm.parent?.density,
       micron: roll.micron ?? parseOptionalNumber(printingAddRollForm.micron || ""),
+      gsm: roll.gsm ?? null,
     })
   }, [printingAddRollForm])
 
@@ -356,12 +354,10 @@ export function PrintingPanel(props: PrintingPanelProps) {
     const inkByWt = selected
       ? inkGsmByInkWt({
           inputKg: roll.netweight,
-          outputKg: null,
-          plainWastageKg: plainWastageKg ?? 0,
-          printedWastageKg: printedWastageKg ?? 0,
-          balanceKg: balanceKg ?? 0,
+          outputKg: parseNonNegativeDecimal(form.netweight || ""),
           density: form.parent?.density,
           micron: roll.micron,
+          gsm: roll.gsm ?? null,
         })
       : null
     setPrintingConsumeTarget({
@@ -657,7 +653,10 @@ export function PrintingPanel(props: PrintingPanelProps) {
                                 jobCardNumber,
                                 jobCardId,
                                 roll,
-                                parent: { gradeId: undefined },
+                                parent: {
+                                  gradeId: undefined,
+                                  density: roll.itemDensity ?? roll.item_density ?? undefined,
+                                },
                                 size: roll.size != null ? String(roll.size) : "",
                                 micron: roll.micron != null ? String(roll.micron) : "",
                                 netweight: "",
