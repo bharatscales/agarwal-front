@@ -59,11 +59,27 @@ export const netWeightFromMeter = (
   return round2((m * d * size * thick) / 1_000_000)
 }
 
+/** Derive film GSM from weight + size + meter when density is missing. */
+export const filmGsmFromWeight = (
+  weightKg: number | null | undefined,
+  sizeMm: number | null | undefined,
+  meter: number | null | undefined
+): number | null => {
+  const w = toPositiveNumber(weightKg)
+  const size = toPositiveNumber(sizeMm)
+  const m = toPositiveNumber(meter)
+  if (w == null || size == null || m == null) return null
+  return round2((w * 1_000_000) / (size * m))
+}
+
 /**
- * Ink gsm (by ink wt) from weight gain vs input.
- * weightDiff = output − input
- * filmGsm = gsm ?? density × micron
+ * Ink gsm (by ink wt):
+ * filmGsm = gsm ?? density×micron ?? from weight/size/meter
+ * consumed = input − plain wastage − balance (balance ignored if ≥ input / unset)
+ * weightDiff = (output + printed wastage) − consumed
  * inkGsmByInkWt = (weightDiff × filmGsm) / input
+ *
+ * When balance is unset, this matches (output − input) × gsm / input.
  */
 export const inkGsmByInkWt = (params: {
   inputKg: number | null | undefined
@@ -74,13 +90,29 @@ export const inkGsmByInkWt = (params: {
   density: number | null | undefined
   micron: number | null | undefined
   gsm?: number | null | undefined
+  sizeMm?: number | null | undefined
+  meter?: number | null | undefined
 }): number | null => {
   const input = toPositiveNumber(params.inputKg)
   const output = toPositiveNumber(params.outputKg)
   if (input == null || output == null) return null
-  const gsm = toPositiveNumber(params.gsm) ?? filmGsm(params.density, params.micron)
+
+  const gsm =
+    toPositiveNumber(params.gsm) ??
+    filmGsm(params.density, params.micron) ??
+    filmGsmFromWeight(input, params.sizeMm, params.meter)
   if (gsm == null) return null
-  const weightDiff = output - input
+
+  const plain = Math.max(0, Number(params.plainWastageKg) || 0)
+  const printed = Math.max(0, Number(params.printedWastageKg) || 0)
+  const rawBalance = Number(params.balanceKg)
+  // Prefill often equals full input; ignore until a real leftover (< input) is set.
+  const balance =
+    Number.isFinite(rawBalance) && rawBalance > 0 && rawBalance < input ? rawBalance : 0
+  const consumed = input - plain - balance
+  if (!(consumed > 0)) return null
+
+  const weightDiff = output + printed - consumed
   if (weightDiff <= 0) return 0
   return round2((weightDiff * gsm) / input)
 }

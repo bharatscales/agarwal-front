@@ -258,12 +258,25 @@ export function PrintingPanel(props: PrintingPanelProps) {
   const calculatedInkGsmByInkWt = useMemo(() => {
     if (!printingAddRollForm) return null
     const roll = printingAddRollForm.roll
+    const sizeMm =
+      parseOptionalNumber(printingAddRollForm.size || "") ??
+      (roll.size != null ? Number(roll.size) : null)
+    const meter =
+      parseOptionalNumber(printingAddRollForm.meter || "") ??
+      (roll.meter != null ? Number(roll.meter) : null)
     return inkGsmByInkWt({
       inputKg: roll.netweight,
       outputKg: parseNonNegativeDecimal(printingAddRollForm.netweight || ""),
-      density: printingAddRollForm.parent?.density,
+      plainWastageKg: parseNonNegativeDecimal(printingAddRollForm.plainWastage || "") ?? 0,
+      printedWastageKg: parseNonNegativeDecimal(printingAddRollForm.printedWastage || "") ?? 0,
+      balanceKg: printingAddRollForm.semiConsumed
+        ? 0
+        : parseNonNegativeDecimal(printingAddRollForm.balanceweight || ""),
+      density: printingAddRollForm.parent?.density ?? roll.itemDensity ?? roll.item_density,
       micron: roll.micron ?? parseOptionalNumber(printingAddRollForm.micron || ""),
       gsm: roll.gsm ?? null,
+      sizeMm,
+      meter,
     })
   }, [printingAddRollForm])
 
@@ -355,9 +368,15 @@ export function PrintingPanel(props: PrintingPanelProps) {
       ? inkGsmByInkWt({
           inputKg: roll.netweight,
           outputKg: parseNonNegativeDecimal(form.netweight || ""),
-          density: form.parent?.density,
+          plainWastageKg: plainWastageKg ?? 0,
+          printedWastageKg: printedWastageKg ?? 0,
+          balanceKg: form.semiConsumed ? 0 : balanceKg,
+          density: form.parent?.density ?? roll.itemDensity ?? roll.item_density,
           micron: roll.micron,
           gsm: roll.gsm ?? null,
+          sizeMm: parseOptionalNumber(form.size || "") ?? (roll.size != null ? Number(roll.size) : null),
+          meter:
+            parseOptionalNumber(form.meter || "") ?? (roll.meter != null ? Number(roll.meter) : null),
         })
       : null
     setPrintingConsumeTarget({
