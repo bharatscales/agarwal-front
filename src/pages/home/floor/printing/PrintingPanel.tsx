@@ -595,7 +595,7 @@ export function PrintingPanel(props: PrintingPanelProps) {
                       <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Printed wastage (kg)</th>
                       <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">No of tag</th>
                       <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">No of cuts</th>
-                      <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Printed reason</th>
+                      <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Reason of tag</th>
                       <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Ink gsm</th>
                       <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Ink gsm (by ink wt)</th>
                       <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Balance weight (kg)</th>
@@ -1382,7 +1382,7 @@ export function PrintingPanel(props: PrintingPanelProps) {
               onChange={(e) => setPrintingEditForm((prev) => ({ ...prev, noOfCuts: e.target.value }))}
             />
           </ProducedRollEditField>
-          <ProducedRollEditField label="Printed reason">
+          <ProducedRollEditField label="Reason of tag">
             <Input
               type="text"
               className={producedRollEditInputClassName}
