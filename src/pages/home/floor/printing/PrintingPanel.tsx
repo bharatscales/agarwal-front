@@ -134,6 +134,7 @@ export function PrintingPanel(props: PrintingPanelProps) {
     printedWastage: "",
     inkGsm: "",
     noOfTag: "",
+    remark: "",
     balanceweight: "",
   })
   const [printingEditSaving, setPrintingEditSaving] = useState(false)
@@ -186,6 +187,7 @@ export function PrintingPanel(props: PrintingPanelProps) {
       printedWastage: roll.printedWastage != null ? String(roll.printedWastage) : "",
       inkGsm: roll.inkGsm != null ? String(roll.inkGsm) : "",
       noOfTag: roll.noOfTag != null ? String(roll.noOfTag) : "",
+      remark: roll.remark != null ? String(roll.remark) : "",
       balanceweight: balance != null ? String(balance) : "",
     })
   }, [printingProducedEditRoll])
@@ -210,6 +212,7 @@ export function PrintingPanel(props: PrintingPanelProps) {
         wastage: (plainWastage || 0) + (printedWastage || 0),
         inkGsm: parseNonNegativeDecimal(printingEditForm.inkGsm),
         noOfTag: parseOptionalInt(printingEditForm.noOfTag) ?? null,
+        remark: printingEditForm.remark.trim() || null,
         balanceWeight: parseNonNegativeDecimal(printingEditForm.balanceweight) ?? 0,
       })
       setPrintingCreateChildMessage("Produced roll updated.")
@@ -588,6 +591,7 @@ export function PrintingPanel(props: PrintingPanelProps) {
                       <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Plain wastage (kg)</th>
                       <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Printed wastage (kg)</th>
                       <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Prt. no. of flag</th>
+                      <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Printed remark</th>
                       <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Ink gsm</th>
                       <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Ink gsm (by ink wt)</th>
                       <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Balance weight (kg)</th>
@@ -628,6 +632,7 @@ export function PrintingPanel(props: PrintingPanelProps) {
                                 printedWastage: "0",
                                 inkGsm: "",
                                 noOfTag: "",
+                                remark: "",
                                 operatorName: operatorName ?? "",
                                 shift: shift ?? "",
                                 balanceweight: loadedRollBalance(roll) != null ? String(loadedRollBalance(roll)) : "",
@@ -722,6 +727,19 @@ export function PrintingPanel(props: PrintingPanelProps) {
                               onChange={(e) =>
                                 setPrintingAddRollForm((prev: any) =>
                                   prev && prev.roll.id === roll.id ? { ...prev, noOfTag: e.target.value } : prev
+                                )
+                              }
+                            />
+                          </td>
+                          <td className="py-1.5 px-2" onClick={(e) => e.stopPropagation()}>
+                            <Input
+                              type="text"
+                              className="h-7 w-36 px-1.5 text-xs"
+                              disabled={!isSelected}
+                              value={isSelected ? printingAddRollForm.remark ?? "" : ""}
+                              onChange={(e) =>
+                                setPrintingAddRollForm((prev: any) =>
+                                  prev && prev.roll.id === roll.id ? { ...prev, remark: e.target.value } : prev
                                 )
                               }
                             />
@@ -1058,6 +1076,7 @@ export function PrintingPanel(props: PrintingPanelProps) {
                           createdAt: newRollCreatedAt(),
                           inputWeight,
                           noOfTag: noOfTagValue,
+                          remark: (form.remark || "").trim(),
                           size: form.size ? parseFloat(form.size) : undefined,
                           micron: form.micron ? parseFloat(form.micron) : undefined,
                           netweight: netweightValue,
@@ -1113,6 +1132,7 @@ export function PrintingPanel(props: PrintingPanelProps) {
                       inkGsmByInkWt: inkGsmByInkWtValue ?? undefined,
                       noOfTag: noOfTagValue,
                       operatorName: form.operatorName || undefined,
+                      remark: (form.remark || "").trim() || undefined,
                       shift: form.shift || undefined,
                       gradeId: form.parent.gradeId,
                       parentRollIds: parentIds,
@@ -1136,6 +1156,7 @@ export function PrintingPanel(props: PrintingPanelProps) {
                               printedWastage: "0",
                               inkGsm: "",
                               noOfTag: "",
+                              remark: "",
                               balanceweight: "",
                               semiConsumed: false,
                             }
@@ -1325,6 +1346,14 @@ export function PrintingPanel(props: PrintingPanelProps) {
               className={producedRollEditInputClassName}
               value={printingEditForm.noOfTag}
               onChange={(e) => setPrintingEditForm((prev) => ({ ...prev, noOfTag: e.target.value }))}
+            />
+          </ProducedRollEditField>
+          <ProducedRollEditField label="Printed remark">
+            <Input
+              type="text"
+              className={producedRollEditInputClassName}
+              value={printingEditForm.remark}
+              onChange={(e) => setPrintingEditForm((prev) => ({ ...prev, remark: e.target.value }))}
             />
           </ProducedRollEditField>
           <ProducedRollEditField label="Balance weight (kg)">

@@ -283,6 +283,7 @@ export default function Home() {
       printedWastage: string
       inkGsm: string
       noOfTag: string
+      remark: string
       operatorName: string
       shift: string
       balanceweight: string
@@ -430,6 +431,7 @@ export default function Home() {
           barcode: r.barcode,
           inputWeight: r.parentNetweight,
           noOfTag: r.noOfTag,
+          remark: r.remark ?? "",
           size: r.size,
           micron: r.micron,
           netweight: r.netweight,
@@ -2303,6 +2305,7 @@ export default function Home() {
                 printedWastage: "0",
                 inkGsm: "",
                 noOfTag: "",
+                remark: "",
                 operatorName: first.operatorName ?? "",
                 shift: first.shift ?? "",
                 balanceweight:

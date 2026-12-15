@@ -366,6 +366,7 @@ export const addPrintedRoll = async (
       no_of_tag: payload.noOfTag ?? undefined,
       operator_name: payload.operatorName || undefined,
       shift: payload.shift || undefined,
+      remark: payload.remark || undefined,
       balance_weight: payload.semiConsumed ? undefined : payload.balanceWeight,
       semi_consumed: payload.semiConsumed === true,
       grade_id: payload.gradeId ?? undefined,
