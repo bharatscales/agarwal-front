@@ -263,7 +263,7 @@ export default function Home() {
   const [printingRollsRefreshKey, setPrintingRollsRefreshKey] = useState(0)
   const [printingRollsLoading, setPrintingRollsLoading] = useState(false)
   const [printingLoadedRolls, setPrintingLoadedRolls] = useState<
-    { jobCardNumber: string; jobCardId: number; roll: CurrentRoll }[]
+    { jobCardNumber: string; jobCardId: number; operatorName?: string; shift?: string; roll: CurrentRoll }[]
   >([])
   const [printingCreateChildLoading, setPrintingCreateChildLoading] = useState(false)
   const [printingCreateChildMessage, setPrintingCreateChildMessage] = useState<string | null>(null)
@@ -282,6 +282,9 @@ export default function Home() {
       plainWastage: string
       printedWastage: string
       inkGsm: string
+      noOfTag: string
+      operatorName: string
+      shift: string
       balanceweight: string
       semiConsumed: boolean
     }>("printing")
@@ -417,10 +420,16 @@ export default function Home() {
           startedAt: wo.startedAt,
           completedAt: wo.completedAt,
         },
+        jobCard: {
+          operatorName: r.operatorName ?? "",
+          shift: r.shift ?? "",
+        },
         roll: {
           id: r.id,
           createdAt: formatRollCreatedAt(r.createdAt),
           barcode: r.barcode,
+          inputWeight: r.parentNetweight,
+          noOfTag: r.noOfTag,
           size: r.size,
           micron: r.micron,
           netweight: r.netweight,
@@ -2256,10 +2265,12 @@ export default function Home() {
               return rolls.map((roll) => ({
                 jobCardNumber: c.jobCardNumber,
                 jobCardId: c.id,
+                operatorName: c.operatorName,
+                shift: c.shift,
                 roll,
               }))
             } catch {
-              return [] as { jobCardNumber: string; jobCardId: number; roll: CurrentRoll }[]
+              return [] as { jobCardNumber: string; jobCardId: number; operatorName?: string; shift?: string; roll: CurrentRoll }[]
             }
           })
         )
@@ -2270,7 +2281,13 @@ export default function Home() {
             const first = loaded[0]
             const grossFromScale = scaleWeight != null ? String(scaleWeight) : ""
             setPrintingAddRollForm((prev) => {
-              if (prev?.roll.id === first.roll.id) return withFreshLoadedRoll(prev, first)
+              if (prev?.roll.id === first.roll.id) {
+                return {
+                  ...withFreshLoadedRoll(prev, first),
+                  operatorName: first.operatorName ?? prev.operatorName,
+                  shift: first.shift ?? prev.shift,
+                }
+              }
               return {
                 jobCardNumber: first.jobCardNumber,
                 jobCardId: first.jobCardId,
@@ -2285,6 +2302,9 @@ export default function Home() {
                 plainWastage: "0",
                 printedWastage: "0",
                 inkGsm: "",
+                noOfTag: "",
+                operatorName: first.operatorName ?? "",
+                shift: first.shift ?? "",
                 balanceweight:
                   first.roll.balanceWeight != null
                     ? String(first.roll.balanceWeight)

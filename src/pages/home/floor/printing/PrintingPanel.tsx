@@ -60,6 +60,13 @@ function loadedRollBalance(roll: { balanceWeight?: number | null; balance_weight
   return Number(value)
 }
 
+function parseOptionalInt(raw: string): number | undefined {
+  const trimmed = raw.trim()
+  if (!trimmed) return undefined
+  const n = parseInt(trimmed, 10)
+  return Number.isNaN(n) ? undefined : n
+}
+
 export function PrintingPanel(props: PrintingPanelProps) {
   const {
     printingSelectedWo,
@@ -126,6 +133,7 @@ export function PrintingPanel(props: PrintingPanelProps) {
     plainWastage: "",
     printedWastage: "",
     inkGsm: "",
+    noOfTag: "",
     balanceweight: "",
   })
   const [printingEditSaving, setPrintingEditSaving] = useState(false)
@@ -177,6 +185,7 @@ export function PrintingPanel(props: PrintingPanelProps) {
       plainWastage: roll.plainWastage != null ? String(roll.plainWastage) : "",
       printedWastage: roll.printedWastage != null ? String(roll.printedWastage) : "",
       inkGsm: roll.inkGsm != null ? String(roll.inkGsm) : "",
+      noOfTag: roll.noOfTag != null ? String(roll.noOfTag) : "",
       balanceweight: balance != null ? String(balance) : "",
     })
   }, [printingProducedEditRoll])
@@ -200,6 +209,7 @@ export function PrintingPanel(props: PrintingPanelProps) {
         printedWastage,
         wastage: (plainWastage || 0) + (printedWastage || 0),
         inkGsm: parseNonNegativeDecimal(printingEditForm.inkGsm),
+        noOfTag: parseOptionalInt(printingEditForm.noOfTag) ?? null,
         balanceWeight: parseNonNegativeDecimal(printingEditForm.balanceweight) ?? 0,
       })
       setPrintingCreateChildMessage("Produced roll updated.")
@@ -577,6 +587,7 @@ export function PrintingPanel(props: PrintingPanelProps) {
                       <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Meter</th>
                       <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Plain wastage (kg)</th>
                       <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Printed wastage (kg)</th>
+                      <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Prt. no. of flag</th>
                       <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Ink gsm</th>
                       <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Ink gsm (by ink wt)</th>
                       <th className="text-left py-1.5 px-2 font-medium text-gray-700 dark:text-gray-300">Balance weight (kg)</th>
@@ -585,7 +596,7 @@ export function PrintingPanel(props: PrintingPanelProps) {
                     </tr>
                   </thead>
                   <tbody>
-                    {printingLoadedRolls.map(({ jobCardNumber, jobCardId, roll }: any) => {
+                    {printingLoadedRolls.map(({ jobCardNumber, jobCardId, operatorName, shift, roll }: any) => {
                       const isSelected = printingAddRollForm?.roll.id === roll.id
                       return (
                         <tr
@@ -616,6 +627,9 @@ export function PrintingPanel(props: PrintingPanelProps) {
                                 plainWastage: "0",
                                 printedWastage: "0",
                                 inkGsm: "",
+                                noOfTag: "",
+                                operatorName: operatorName ?? "",
+                                shift: shift ?? "",
                                 balanceweight: loadedRollBalance(roll) != null ? String(loadedRollBalance(roll)) : "",
                                 semiConsumed: false,
                               })
@@ -693,6 +707,21 @@ export function PrintingPanel(props: PrintingPanelProps) {
                               onValueChange={(nextValue) =>
                                 setPrintingAddRollForm((prev: any) =>
                                   prev && prev.roll.id === roll.id ? { ...prev, printedWastage: nextValue } : prev
+                                )
+                              }
+                            />
+                          </td>
+                          <td className="py-1.5 px-2" onClick={(e) => e.stopPropagation()}>
+                            <Input
+                              type="number"
+                              min={0}
+                              step="1"
+                              className="h-7 w-16 px-1.5 text-xs"
+                              disabled={!isSelected}
+                              value={isSelected ? printingAddRollForm.noOfTag ?? "" : ""}
+                              onChange={(e) =>
+                                setPrintingAddRollForm((prev: any) =>
+                                  prev && prev.roll.id === roll.id ? { ...prev, noOfTag: e.target.value } : prev
                                 )
                               }
                             />
@@ -997,6 +1026,11 @@ export function PrintingPanel(props: PrintingPanelProps) {
                       plainWastageValue != null || printedWastageValue != null
                         ? (plainWastageValue || 0) + (printedWastageValue || 0)
                         : undefined
+                    const noOfTagValue = parseOptionalInt(form.noOfTag || "")
+                    const inputWeight =
+                      form.roll?.netweight != null && form.roll.netweight !== ""
+                        ? Number(form.roll.netweight)
+                        : undefined
                     if (wipPrintingTemplate) {
                       const printData = {
                         workOrder: {
@@ -1014,9 +1048,16 @@ export function PrintingPanel(props: PrintingPanelProps) {
                           startedAt: wo.startedAt,
                           completedAt: wo.completedAt,
                         },
-                        jobCard: { id: form.jobCardId, jobCardNumber: form.jobCardNumber },
+                        jobCard: {
+                          id: form.jobCardId,
+                          jobCardNumber: form.jobCardNumber,
+                          operatorName: form.operatorName ?? "",
+                          shift: form.shift ?? "",
+                        },
                         roll: {
                           createdAt: newRollCreatedAt(),
+                          inputWeight,
+                          noOfTag: noOfTagValue,
                           size: form.size ? parseFloat(form.size) : undefined,
                           micron: form.micron ? parseFloat(form.micron) : undefined,
                           netweight: netweightValue,
@@ -1070,6 +1111,9 @@ export function PrintingPanel(props: PrintingPanelProps) {
                       printedWastage: printedWastageValue ?? undefined,
                       inkGsm: inkGsmValue ?? undefined,
                       inkGsmByInkWt: inkGsmByInkWtValue ?? undefined,
+                      noOfTag: noOfTagValue,
+                      operatorName: form.operatorName || undefined,
+                      shift: form.shift || undefined,
                       gradeId: form.parent.gradeId,
                       parentRollIds: parentIds,
                       parentBalanceWeights,
@@ -1091,6 +1135,7 @@ export function PrintingPanel(props: PrintingPanelProps) {
                               plainWastage: "0",
                               printedWastage: "0",
                               inkGsm: "",
+                              noOfTag: "",
                               balanceweight: "",
                               semiConsumed: false,
                             }
@@ -1270,6 +1315,16 @@ export function PrintingPanel(props: PrintingPanelProps) {
               className={producedRollEditInputClassName}
               value={printingEditForm.inkGsm}
               onValueChange={(inkGsm) => setPrintingEditForm((prev) => ({ ...prev, inkGsm }))}
+            />
+          </ProducedRollEditField>
+          <ProducedRollEditField label="Prt. no. of flag">
+            <Input
+              type="number"
+              min={0}
+              step="1"
+              className={producedRollEditInputClassName}
+              value={printingEditForm.noOfTag}
+              onChange={(e) => setPrintingEditForm((prev) => ({ ...prev, noOfTag: e.target.value }))}
             />
           </ProducedRollEditField>
           <ProducedRollEditField label="Balance weight (kg)">
