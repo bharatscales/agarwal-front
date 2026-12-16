@@ -76,7 +76,28 @@ function displayValue(value: unknown) {
 
 function formatKgLabel(value: number | null | undefined): string {
   if (value == null || Number.isNaN(Number(value))) return ""
-  return `${Number(value)} kg`
+  const n = Number(value)
+  return `${Number.isInteger(n) ? n : Number(n.toFixed(3))} kg`
+}
+
+function formatRemovePair(
+  original: number | null | undefined,
+  removed: number | null | undefined
+): string {
+  const hasOriginal = original != null && !Number.isNaN(Number(original))
+  const hasRemoved = removed != null && !Number.isNaN(Number(removed))
+  if (hasOriginal && hasRemoved) return `${Number(original)} / ${Number(removed)}`
+  if (hasOriginal) return `${Number(original)} / 0`
+  if (hasRemoved) return `0 / ${Number(removed)}`
+  return ""
+}
+
+function formatTotalProduction(rolls: Array<{ netweight?: number | null }>): string {
+  const count = rolls.length
+  const totalKg = rolls.reduce((sum, row) => sum + (Number(row.netweight) || 0), 0)
+  const rounded = Number.isInteger(totalKg) ? totalKg : Number(totalKg.toFixed(3))
+  if (count === 0) return ""
+  return `${rounded} kg / ${count} roll${count === 1 ? "" : "s"}`
 }
 
 export function InspectionPanel(props: InspectionPanelProps) {
@@ -269,8 +290,28 @@ export function InspectionPanel(props: InspectionPanelProps) {
       })
       const sequenceIndex = sortedProduced.findIndex((row: any) => row.id === r.id)
       const sequence = sequenceIndex >= 0 ? sequenceIndex + 1 : sortedProduced.length
-      const printOutputKg = r.parentNetweight != null ? Number(r.parentNetweight) : null
+      const parentId =
+        (Array.isArray(r.parentRollIds) && r.parentRollIds[0]) ||
+        r.parentRollId ||
+        null
+      let printParent: any = null
+      if (parentId != null) {
+        try {
+          printParent = await getRollsStockById(parentId)
+        } catch {
+          printParent = null
+        }
+      }
+      const printedRolls = await getRollsStockByWorkOrder(wo.id, "wip_printed").catch(() => [])
+      const printOutputKg =
+        printParent?.netweight != null
+          ? Number(printParent.netweight)
+          : r.parentNetweight != null
+            ? Number(r.parentNetweight)
+            : null
       const inspectionOutputKg = r.netweight != null ? Number(r.netweight) : null
+      const originalCuts = printParent?.noOfCuts ?? null
+      const originalTags = printParent?.noOfTag ?? null
       const printData = {
         workOrder: {
           id: wo.id,
@@ -290,7 +331,7 @@ export function InspectionPanel(props: InspectionPanelProps) {
         jobCard: {
           operatorName: r.operatorName ?? "",
           shift: r.shift ?? "",
-          printOperator: r.printOperatorName ?? r.parentOperatorName ?? r.operatorName ?? "",
+          printOperator: printParent?.operatorName ?? "",
         },
         roll: {
           id: r.id,
@@ -300,11 +341,11 @@ export function InspectionPanel(props: InspectionPanelProps) {
           size: r.size,
           micron: r.micron,
           netweight: r.netweight,
-          totalProduction: formatKgLabel(printOutputKg),
+          totalProduction: formatTotalProduction(printedRolls),
           printOutput: formatKgLabel(printOutputKg),
           inspectionOutput: formatKgLabel(inspectionOutputKg),
-          removeCut: r.noOfCuts ?? "",
-          removeTag: r.noOfTag ?? "",
+          removeCut: formatRemovePair(originalCuts, r.noOfCuts),
+          removeTag: formatRemovePair(originalTags, r.noOfTag),
           noOfCuts: r.noOfCuts,
           noOfTag: r.noOfTag,
           wastage: formatKgLabel(r.wastage != null ? Number(r.wastage) : null),
@@ -564,7 +605,13 @@ export function InspectionPanel(props: InspectionPanelProps) {
       jobCardNumber,
       jobCardId,
       roll,
-      parent: { gradeId: undefined },
+      parent: {
+        gradeId: undefined,
+        operatorName: roll.operatorName ?? roll.operator_name ?? undefined,
+        noOfCuts: roll.noOfCuts ?? roll.no_of_cuts ?? null,
+        noOfTag: roll.noOfTag ?? roll.no_of_tag ?? null,
+        netweight: roll.netweight != null ? Number(roll.netweight) : null,
+      },
       size: roll.size != null ? String(roll.size) : "",
       micron: roll.micron != null ? String(roll.micron) : "",
       netweight: "",
@@ -584,7 +631,13 @@ export function InspectionPanel(props: InspectionPanelProps) {
         if (!prev || prev.roll.id !== roll.id) return prev
         return {
           ...prev,
-          parent: { gradeId: parent.gradeId ?? prev.parent.gradeId },
+          parent: {
+            gradeId: parent.gradeId ?? prev.parent.gradeId,
+            operatorName: parent.operatorName ?? prev.parent.operatorName,
+            noOfCuts: parent.noOfCuts ?? prev.parent.noOfCuts ?? null,
+            noOfTag: parent.noOfTag ?? prev.parent.noOfTag ?? null,
+            netweight: parent.netweight != null ? Number(parent.netweight) : prev.parent.netweight,
+          },
           balanceweight:
             parent.balanceWeight != null ? String(parent.balanceWeight) : prev.balanceweight,
         }
@@ -1095,6 +1148,11 @@ export function InspectionPanel(props: InspectionPanelProps) {
                     const producedSequence = inspectionChildRollsFromDb.length + 1
                     getRollsStockByWorkOrder(wo.id, "wip_inspection").then(setInspectionChildRollsFromDb)
                     if (wipInspectionTemplate) {
+                      const printedRolls = await getRollsStockByWorkOrder(wo.id, "wip_printed").catch(
+                        () => []
+                      )
+                      const originalCuts = form.parent?.noOfCuts ?? null
+                      const originalTags = form.parent?.noOfTag ?? null
                       const printData = {
                         workOrder: {
                           id: wo.id,
@@ -1116,11 +1174,7 @@ export function InspectionPanel(props: InspectionPanelProps) {
                           jobCardNumber: form.jobCardNumber,
                           operatorName: form.operatorName ?? "",
                           shift: form.shift ?? "",
-                          printOperator:
-                            form.roll?.operatorName ??
-                            form.roll?.operator_name ??
-                            form.operatorName ??
-                            "",
+                          printOperator: form.parent?.operatorName ?? "",
                         },
                         roll: {
                           id: createdRoll.id,
@@ -1131,11 +1185,11 @@ export function InspectionPanel(props: InspectionPanelProps) {
                           micron: form.micron ? parseFloat(form.micron) : undefined,
                           netweight: outputWeight,
                           grossweight: outputWeight,
-                          totalProduction: formatKgLabel(parentInputKg),
+                          totalProduction: formatTotalProduction(printedRolls),
                           printOutput: formatKgLabel(parentInputKg),
                           inspectionOutput: formatKgLabel(outputWeight),
-                          removeCut: noOfCutsValue ?? "",
-                          removeTag: noOfTagValue ?? "",
+                          removeCut: formatRemovePair(originalCuts, noOfCutsValue),
+                          removeTag: formatRemovePair(originalTags, noOfTagValue),
                           noOfCuts: noOfCutsValue,
                           noOfTag: noOfTagValue,
                           wastage: formatKgLabel(wastageValue),
