@@ -74,6 +74,11 @@ function displayValue(value: unknown) {
   return String(value)
 }
 
+function formatKgLabel(value: number | null | undefined): string {
+  if (value == null || Number.isNaN(Number(value))) return ""
+  return `${Number(value)} kg`
+}
+
 export function InspectionPanel(props: InspectionPanelProps) {
   const {
     inspectionSelectedWo,
@@ -87,7 +92,7 @@ export function InspectionPanel(props: InspectionPanelProps) {
     setInspectionAddRollForm,
     inspectionChildRollsLoading,
     inspectionChildRollsFromDb,
-    wipPrintingTemplate,
+    wipInspectionTemplate,
     createPrintJob,
     getPrintJob,
     setPrintingPrintStatus,
@@ -253,9 +258,19 @@ export function InspectionPanel(props: InspectionPanelProps) {
 
   const handleInspectionProducedRollReprint = async (r: any) => {
     const wo = inspectionSelectedWo
-    if (!wo || !wipPrintingTemplate) return
+    if (!wo || !wipInspectionTemplate) return
     try {
       setInspectionCreateChildLoading(true)
+      const sortedProduced = [...inspectionChildRollsFromDb].sort((a: any, b: any) => {
+        const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0
+        const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0
+        if (aTime !== bTime) return aTime - bTime
+        return Number(a.id || 0) - Number(b.id || 0)
+      })
+      const sequenceIndex = sortedProduced.findIndex((row: any) => row.id === r.id)
+      const sequence = sequenceIndex >= 0 ? sequenceIndex + 1 : sortedProduced.length
+      const printOutputKg = r.parentNetweight != null ? Number(r.parentNetweight) : null
+      const inspectionOutputKg = r.netweight != null ? Number(r.netweight) : null
       const printData = {
         workOrder: {
           id: wo.id,
@@ -272,17 +287,28 @@ export function InspectionPanel(props: InspectionPanelProps) {
           startedAt: wo.startedAt,
           completedAt: wo.completedAt,
         },
+        jobCard: {
+          operatorName: r.operatorName ?? "",
+          shift: r.shift ?? "",
+          printOperator: r.printOperatorName ?? r.parentOperatorName ?? r.operatorName ?? "",
+        },
         roll: {
           id: r.id,
           createdAt: formatRollCreatedAt(r.createdAt),
           barcode: r.barcode,
+          sequence,
           size: r.size,
           micron: r.micron,
           netweight: r.netweight,
-          wastage: r.wastage,
-          wastageReason: r.wastageReason,
-          noOfTag: r.noOfTag,
+          totalProduction: formatKgLabel(printOutputKg),
+          printOutput: formatKgLabel(printOutputKg),
+          inspectionOutput: formatKgLabel(inspectionOutputKg),
+          removeCut: r.noOfCuts ?? "",
+          removeTag: r.noOfTag ?? "",
           noOfCuts: r.noOfCuts,
+          noOfTag: r.noOfTag,
+          wastage: formatKgLabel(r.wastage != null ? Number(r.wastage) : null),
+          wastageReason: r.wastageReason ?? "",
           operatorName: r.operatorName,
           shift: r.shift,
           remark: r.remark,
@@ -291,7 +317,7 @@ export function InspectionPanel(props: InspectionPanelProps) {
       }
       const job = await createPrintJob({
         name: `Inspection Reprint - ${wo.woNumber} - ${r.barcode || r.id}`,
-        template_id: wipPrintingTemplate.id,
+        template_id: wipInspectionTemplate.id,
         data: printData,
         copies: 1,
       })
@@ -495,7 +521,7 @@ export function InspectionPanel(props: InspectionPanelProps) {
         header: () => <div className="text-left">Actions</div>,
         cell: ({ row }: { row: any }) => (
           <ProducedRollRowActions
-            reprintDisabled={!wipPrintingTemplate || inspectionCreateChildLoading}
+            reprintDisabled={!wipInspectionTemplate || inspectionCreateChildLoading}
             mutateDisabled={inspectionCreateChildLoading || isProducedRollLocked(row.original)}
             onReprint={() => handleInspectionProducedRollReprint(row.original)}
             onEdit={() => {
@@ -521,7 +547,7 @@ export function InspectionPanel(props: InspectionPanelProps) {
         ),
       },
     ],
-    [wipPrintingTemplate, inspectionCreateChildLoading, inspectionSelectedWo]
+    [wipInspectionTemplate, inspectionCreateChildLoading, inspectionSelectedWo]
   )
 
   const selectLoadedRoll = async (jobCardNumber: string, jobCardId: number, roll: any, extras?: { operatorName?: string; shift?: string }) => {
@@ -1040,7 +1066,35 @@ export function InspectionPanel(props: InspectionPanelProps) {
                     }
                     const outputWeight = parseNonNegativeDecimal(form.netweight || "") ?? undefined
                     const wastageValue = parseNonNegativeDecimal(form.wastage || "") ?? undefined
-                    if (wipPrintingTemplate) {
+                    const noOfTagValue = parseOptionalInt(form.noOfTag)
+                    const noOfCutsValue = parseOptionalInt(form.noOfCuts)
+                    const parentInputKg =
+                      form.roll?.netweight != null && form.roll.netweight !== ""
+                        ? Number(form.roll.netweight)
+                        : null
+                    const createdRoll = await addInspectionRoll(form.jobCardId, {
+                      itemId: wo.itemId,
+                      rollno: "",
+                      size: form.size ? parseFloat(form.size) : undefined,
+                      micron: form.micron ? parseFloat(form.micron) : undefined,
+                      netweight: outputWeight,
+                      grossweight: outputWeight,
+                      wastage: wastageValue,
+                      wastageReason: form.wastageReason.trim() || undefined,
+                      noOfTag: noOfTagValue,
+                      noOfCuts: noOfCutsValue,
+                      operatorName: form.operatorName.trim() || undefined,
+                      shift: form.shift.trim() || undefined,
+                      remark: form.remark.trim() || undefined,
+                      gradeId: form.parent.gradeId,
+                      parentRollIds: parentIds,
+                      weightAtTime: outputWeight,
+                      balanceWeight: semiConsumed ? undefined : (balanceValue ?? undefined),
+                      semiConsumed,
+                    })
+                    const producedSequence = inspectionChildRollsFromDb.length + 1
+                    getRollsStockByWorkOrder(wo.id, "wip_inspection").then(setInspectionChildRollsFromDb)
+                    if (wipInspectionTemplate) {
                       const printData = {
                         workOrder: {
                           id: wo.id,
@@ -1057,52 +1111,47 @@ export function InspectionPanel(props: InspectionPanelProps) {
                           startedAt: wo.startedAt,
                           completedAt: wo.completedAt,
                         },
-                        jobCard: { id: form.jobCardId, jobCardNumber: form.jobCardNumber },
+                        jobCard: {
+                          id: form.jobCardId,
+                          jobCardNumber: form.jobCardNumber,
+                          operatorName: form.operatorName ?? "",
+                          shift: form.shift ?? "",
+                          printOperator:
+                            form.roll?.operatorName ??
+                            form.roll?.operator_name ??
+                            form.operatorName ??
+                            "",
+                        },
                         roll: {
+                          id: createdRoll.id,
+                          barcode: createdRoll.barcode || "",
+                          sequence: producedSequence,
                           createdAt: newRollCreatedAt(),
                           size: form.size ? parseFloat(form.size) : undefined,
                           micron: form.micron ? parseFloat(form.micron) : undefined,
                           netweight: outputWeight,
                           grossweight: outputWeight,
-                          wastage: wastageValue,
-                          wastageReason: form.wastageReason || undefined,
-                          noOfTag: parseOptionalInt(form.noOfTag),
-                          noOfCuts: parseOptionalInt(form.noOfCuts),
-                          operatorName: form.operatorName || undefined,
-                          shift: form.shift || undefined,
-                          remark: form.remark || undefined,
+                          totalProduction: formatKgLabel(parentInputKg),
+                          printOutput: formatKgLabel(parentInputKg),
+                          inspectionOutput: formatKgLabel(outputWeight),
+                          removeCut: noOfCutsValue ?? "",
+                          removeTag: noOfTagValue ?? "",
+                          noOfCuts: noOfCutsValue,
+                          noOfTag: noOfTagValue,
+                          wastage: formatKgLabel(wastageValue),
+                          wastageReason: form.wastageReason || "",
+                          remark: form.remark || "",
                           itemName: wo.itemName ?? null,
                         },
                       }
                       const job = await createPrintJob({
                         name: `Inspection - ${form.jobCardNumber}`,
-                        template_id: wipPrintingTemplate.id,
+                        template_id: wipInspectionTemplate.id,
                         data: printData,
                         copies: 1,
                       })
                       pollPrintJob(job.id)
                     }
-                    await addInspectionRoll(form.jobCardId, {
-                      itemId: wo.itemId,
-                      rollno: "",
-                      size: form.size ? parseFloat(form.size) : undefined,
-                      micron: form.micron ? parseFloat(form.micron) : undefined,
-                      netweight: outputWeight,
-                      grossweight: outputWeight,
-                      wastage: wastageValue,
-                      wastageReason: form.wastageReason.trim() || undefined,
-                      noOfTag: parseOptionalInt(form.noOfTag),
-                      noOfCuts: parseOptionalInt(form.noOfCuts),
-                      operatorName: form.operatorName.trim() || undefined,
-                      shift: form.shift.trim() || undefined,
-                      remark: form.remark.trim() || undefined,
-                      gradeId: form.parent.gradeId,
-                      parentRollIds: parentIds,
-                      weightAtTime: outputWeight,
-                      balanceWeight: semiConsumed ? undefined : (balanceValue ?? undefined),
-                      semiConsumed,
-                    })
-                    getRollsStockByWorkOrder(wo.id, "wip_inspection").then(setInspectionChildRollsFromDb)
                     if (semiConsumed) {
                       setInspectionFormCommittedForRollId(null)
                       setInspectionAddRollForm((prev: any) =>
@@ -1124,16 +1173,16 @@ export function InspectionPanel(props: InspectionPanelProps) {
                     } else {
                       setInspectionFormCommittedForRollId(form.roll.id)
                       setInspectionCreateChildMessage(
-                        wipPrintingTemplate
+                        wipInspectionTemplate
                           ? "Roll added and label sent to printer."
-                          : "Roll added and movement recorded. No WIP printing template configured."
+                          : "Roll added and movement recorded. No WIP inspection template configured."
                       )
                     }
                     setInspectionRollsRefreshKey((key: number) => key + 1)
                   } catch {
                     setInspectionCreateChildMessage(
-                      wipPrintingTemplate
-                        ? "Failed to print label. Roll not added or movement not recorded."
+                      wipInspectionTemplate
+                        ? "Failed to add roll, record movement, or print label."
                         : "Failed to add roll or record movement."
                     )
                   } finally {

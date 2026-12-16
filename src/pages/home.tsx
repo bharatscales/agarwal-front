@@ -301,6 +301,7 @@ export default function Home() {
   const [printingChildRollsLoading, setPrintingChildRollsLoading] = useState(false)
   const [printingProducedEditRoll, setPrintingProducedEditRoll] = useState<any>(null)
   const [wipPrintingTemplate, setWipPrintingTemplate] = useState<TemplateMaster | null>(null)
+  const [wipInspectionTemplate, setWipInspectionTemplate] = useState<TemplateMaster | null>(null)
   const [printingPrintStatus, setPrintingPrintStatus] = useState<"idle" | "printing" | "done">("idle")
   const [floorPrintingBarcode, setFloorPrintingBarcode] = useState("")
   const [floorPrintingBarcodeError, setFloorPrintingBarcodeError] = useState<string | null>(null)
@@ -2941,7 +2942,7 @@ export default function Home() {
     }
   }, [slittingSelectedWo?.id, slittingRollsRefreshKey])
 
-  // Fetch WIP printing template when on Floor Printing/Inspection/ECL/Lamination/Slitting view (for Print button)
+  // Fetch WIP templates when on Floor Printing/Inspection/ECL/Lamination/Slitting view (for Print button)
   useEffect(() => {
     if (
       !isFloorUser ||
@@ -2954,10 +2955,15 @@ export default function Home() {
       return
     getAllTemplates(0, 200)
       .then((data) => {
-        const t = data.find((template) => template.defaultForm === "wip-printing")
-        setWipPrintingTemplate(t ?? null)
+        const printing = data.find((template) => template.defaultForm === "wip-printing")
+        const inspection = data.find((template) => template.defaultForm === "wip-inspection")
+        setWipPrintingTemplate(printing ?? null)
+        setWipInspectionTemplate(inspection ?? printing ?? null)
       })
-      .catch(() => setWipPrintingTemplate(null))
+      .catch(() => {
+        setWipPrintingTemplate(null)
+        setWipInspectionTemplate(null)
+      })
   }, [isFloorUser, floorView])
 
   // Scale reading stays in the header. Output weight is entered by the operator.
@@ -3184,7 +3190,7 @@ export default function Home() {
                     setInspectionAddRollForm={setInspectionAddRollForm}
                     inspectionChildRollsLoading={inspectionChildRollsLoading}
                     inspectionChildRollsFromDb={inspectionChildRollsFromDb}
-                    wipPrintingTemplate={wipPrintingTemplate}
+                    wipInspectionTemplate={wipInspectionTemplate}
                     createPrintJob={createPrintJob}
                     getPrintJob={getPrintJob}
                     setPrintingPrintStatus={setPrintingPrintStatus}
