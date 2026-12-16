@@ -2423,7 +2423,13 @@ export default function Home() {
                 jobCardNumber: first.jobCardNumber,
                 jobCardId: first.jobCardId,
                 roll: first.roll,
-                parent: { gradeId: undefined },
+                parent: {
+                  gradeId: undefined,
+                  operatorName: first.roll.operatorName ?? first.roll.operator_name ?? undefined,
+                  noOfCuts: first.roll.noOfCuts ?? first.roll.no_of_cuts ?? null,
+                  noOfTag: first.roll.noOfTag ?? first.roll.no_of_tag ?? null,
+                  netweight: first.roll.netweight != null ? Number(first.roll.netweight) : null,
+                },
                 size: first.roll.size != null ? String(first.roll.size) : "",
                 micron: first.roll.micron != null ? String(first.roll.micron) : "",
                 netweight: "",
@@ -2451,7 +2457,14 @@ export default function Home() {
                   if (!prev || prev.roll.id !== first.roll.id) return prev
                   return {
                     ...prev,
-                    parent: { gradeId: parent.gradeId ?? prev.parent.gradeId },
+                    parent: {
+                      gradeId: parent.gradeId ?? prev.parent.gradeId,
+                      operatorName: parent.operatorName ?? prev.parent.operatorName,
+                      noOfCuts: parent.noOfCuts ?? prev.parent.noOfCuts ?? null,
+                      noOfTag: parent.noOfTag ?? prev.parent.noOfTag ?? null,
+                      netweight:
+                        parent.netweight != null ? Number(parent.netweight) : prev.parent.netweight,
+                    },
                     balanceweight:
                       parent.balanceWeight != null ? String(parent.balanceWeight) : prev.balanceweight,
                   }
