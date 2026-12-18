@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react"
+import { useCallback, useEffect, useMemo, useState, useRef } from "react"
 import { useNavigate, Link, useLocation } from "react-router-dom"
 import { ChevronRight, Trash2, Edit, X, Check, ChevronDown, Printer } from "lucide-react"
 import { type ColumnDef, type ColumnFiltersState, flexRender, getCoreRowModel, getFilteredRowModel, useReactTable } from "@tanstack/react-table"
@@ -677,7 +677,7 @@ export default function StockEntryChemItems() {
     })
   }
 
-  const handleSelectAll = () => {
+  const handleSelectAll = useCallback(() => {
     const savedRows = chemStock.filter(row => row.id && !row.isEditing)
     const allSelected = savedRows.every(row => row.id && selectedRows.has(row.id))
     
@@ -687,7 +687,7 @@ export default function StockEntryChemItems() {
       const allIds = new Set(savedRows.map(row => row.id!).filter(id => id !== undefined))
       setSelectedRows(allIds)
     }
-  }
+  }, [chemStock, selectedRows])
 
   const handleCreateItem = async (itemCode: string, index: number) => {
     if (!itemCode.trim()) return
@@ -825,79 +825,82 @@ export default function StockEntryChemItems() {
   const totalItems = savedRows.length
   const totalQty = savedRows.reduce((sum, row) => sum + (row.qty || 0), 0)
 
-  const filterFn = (row: any, columnId: string, filterValue: string) => {
+  const filterFn = useCallback((row: any, columnId: string, filterValue: string) => {
     if (row.original.isEditing) return true
     const val = row.getValue(columnId)
     return String(val ?? "").toLowerCase().includes(String(filterValue ?? "").toLowerCase())
-  }
+  }, [])
 
-  const chemStockColumns: ColumnDef<ChemStockRow>[] = [
-    {
-      id: "checkbox",
-      header: () => (
-        <Checkbox
-          checked={(() => {
-            const saved = chemStock.filter(row => row.id && !row.isEditing)
-            return saved.length > 0 && saved.every(row => row.id && selectedRows.has(row.id))
-          })()}
-          onCheckedChange={handleSelectAll}
-        />
-      ),
-      cell: () => null,
-      enableColumnFilter: false,
-    },
-    { id: "sno", header: "S.No", cell: () => null, enableColumnFilter: false },
-    {
-      id: "item",
-      accessorFn: (row) => row.itemCode ?? "",
-      header: ({ column }) => (
-        <ColumnHeader title="Item" column={column} placeholder="Filter item..." />
-      ),
-      cell: () => null,
-      filterFn,
-    },
-    {
-      accessorKey: "barcode",
-      header: ({ column }) => (
-        <ColumnHeader title="Barcode" column={column} placeholder="Filter barcode..." />
-      ),
-      cell: () => null,
-      filterFn,
-    },
-    {
-      accessorKey: "color",
-      header: ({ column }) => (
-        <ColumnHeader title="Color" column={column} placeholder="Filter color..." />
-      ),
-      cell: () => null,
-      filterFn,
-    },
-    {
-      accessorKey: "grade",
-      header: ({ column }) => (
-        <ColumnHeader title="Grade" column={column} placeholder="Filter grade..." />
-      ),
-      cell: () => null,
-      filterFn,
-    },
-    {
-      accessorKey: "qty",
-      header: ({ column }) => (
-        <ColumnHeader title="Quantity" column={column} placeholder="Filter quantity..." />
-      ),
-      cell: () => null,
-      filterFn,
-    },
-    {
-      accessorKey: "uom",
-      header: ({ column }) => (
-        <ColumnHeader title="UOM" column={column} placeholder="Filter UOM..." />
-      ),
-      cell: () => null,
-      filterFn,
-    },
-    { id: "actions", header: "Actions", cell: () => null, enableColumnFilter: false },
-  ]
+  const chemStockColumns: ColumnDef<ChemStockRow>[] = useMemo(
+    () => [
+      {
+        id: "checkbox",
+        header: () => (
+          <Checkbox
+            checked={(() => {
+              const saved = chemStock.filter(row => row.id && !row.isEditing)
+              return saved.length > 0 && saved.every(row => row.id && selectedRows.has(row.id))
+            })()}
+            onCheckedChange={handleSelectAll}
+          />
+        ),
+        cell: () => null,
+        enableColumnFilter: false,
+      },
+      { id: "sno", header: "S.No", cell: () => null, enableColumnFilter: false },
+      {
+        id: "item",
+        accessorFn: (row) => row.itemCode ?? "",
+        header: ({ column }) => (
+          <ColumnHeader title="Item" column={column} placeholder="Filter item..." />
+        ),
+        cell: () => null,
+        filterFn,
+      },
+      {
+        accessorKey: "barcode",
+        header: ({ column }) => (
+          <ColumnHeader title="Barcode" column={column} placeholder="Filter barcode..." />
+        ),
+        cell: () => null,
+        filterFn,
+      },
+      {
+        accessorKey: "color",
+        header: ({ column }) => (
+          <ColumnHeader title="Color" column={column} placeholder="Filter color..." />
+        ),
+        cell: () => null,
+        filterFn,
+      },
+      {
+        accessorKey: "grade",
+        header: ({ column }) => (
+          <ColumnHeader title="Grade" column={column} placeholder="Filter grade..." />
+        ),
+        cell: () => null,
+        filterFn,
+      },
+      {
+        accessorKey: "qty",
+        header: ({ column }) => (
+          <ColumnHeader title="Quantity" column={column} placeholder="Filter quantity..." />
+        ),
+        cell: () => null,
+        filterFn,
+      },
+      {
+        accessorKey: "uom",
+        header: ({ column }) => (
+          <ColumnHeader title="UOM" column={column} placeholder="Filter UOM..." />
+        ),
+        cell: () => null,
+        filterFn,
+      },
+      { id: "actions", header: "Actions", cell: () => null, enableColumnFilter: false },
+    ],
+    [chemStock, selectedRows, handleSelectAll, filterFn]
+  )
 
   const table = useReactTable({
     data: chemStock,

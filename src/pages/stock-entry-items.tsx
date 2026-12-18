@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react"
+import { useCallback, useEffect, useMemo, useState, useRef } from "react"
 import { useParams, useNavigate, Link } from "react-router-dom"
 import { ChevronRight, Trash2, Edit, X, Check, Printer, ChevronDown } from "lucide-react"
 import { type ColumnDef, type ColumnFiltersState, flexRender, getCoreRowModel, getFilteredRowModel, useReactTable } from "@tanstack/react-table"
@@ -637,7 +637,7 @@ export default function StockEntryItems() {
     })
   }
 
-  const handleSelectAll = () => {
+  const handleSelectAll = useCallback(() => {
     const savedRows = rollsStock.filter(row => row.id && !row.isEditing)
     const allSelected = savedRows.every(row => row.id && selectedRows.has(row.id))
     
@@ -649,7 +649,7 @@ export default function StockEntryItems() {
       const allIds = new Set(savedRows.map(row => row.id!).filter(id => id !== undefined))
       setSelectedRows(allIds)
     }
-  }
+  }, [rollsStock, selectedRows])
 
   const handleCreateItem = async (itemCode: string, index: number) => {
     if (!itemCode.trim()) return
@@ -826,95 +826,98 @@ export default function StockEntryItems() {
     return sum + meter
   }, 0)
 
-  const filterFn = (row: any, columnId: string, filterValue: string) => {
+  const filterFn = useCallback((row: any, columnId: string, filterValue: string) => {
     if (row.original.isEditing) return true
     const val = row.getValue(columnId)
     return String(val ?? "").toLowerCase().includes(String(filterValue ?? "").toLowerCase())
-  }
+  }, [])
 
-  const rollStockColumns: ColumnDef<RollsStockRow>[] = [
-    {
-      id: "checkbox",
-      header: () => (
-        <Checkbox
-          checked={(() => {
-            const saved = rollsStock.filter(row => row.id && !row.isEditing)
-            return saved.length > 0 && saved.every(row => row.id && selectedRows.has(row.id))
-          })()}
-          onCheckedChange={handleSelectAll}
-        />
-      ),
-      cell: () => null,
-      enableColumnFilter: false,
-    },
-    { id: "sno", header: "S.No", cell: () => null, enableColumnFilter: false },
-    {
-      id: "item",
-      accessorFn: (row) => row.itemCode ?? "",
-      header: ({ column }) => (
-        <ColumnHeader title="Item" column={column} placeholder="Filter item..." />
-      ),
-      cell: () => null,
-      filterFn,
-    },
-    {
-      accessorKey: "grade",
-      header: ({ column }) => (
-        <ColumnHeader title="Grade" column={column} placeholder="Filter grade..." />
-      ),
-      cell: () => null,
-      filterFn,
-    },
-    {
-      accessorKey: "rollno",
-      header: ({ column }) => (
-        <ColumnHeader title="Roll No" column={column} placeholder="Filter roll no..." />
-      ),
-      cell: () => null,
-      filterFn,
-    },
-    {
-      accessorKey: "size",
-      header: ({ column }) => (
-        <ColumnHeader title="Size" column={column} placeholder="Filter size..." />
-      ),
-      cell: () => null,
-      filterFn,
-    },
-    {
-      accessorKey: "micron",
-      header: ({ column }) => (
-        <ColumnHeader title="Micron" column={column} placeholder="Filter micron..." />
-      ),
-      cell: () => null,
-      filterFn,
-    },
-    {
-      accessorKey: "netweight",
-      header: ({ column }) => (
-        <ColumnHeader title="Net Weight (kg)" column={column} placeholder="Filter net weight..." />
-      ),
-      cell: () => null,
-      filterFn,
-    },
-    {
-      accessorKey: "meter",
-      header: ({ column }) => (
-        <ColumnHeader title="Meter" column={column} placeholder="Filter meter..." />
-      ),
-      cell: () => null,
-      filterFn,
-    },
-    {
-      accessorKey: "grossweight",
-      header: ({ column }) => (
-        <ColumnHeader title="Gross Weight (kg)" column={column} placeholder="Filter gross weight..." />
-      ),
-      cell: () => null,
-      filterFn,
-    },
-    { id: "actions", header: "Actions", cell: () => null, enableColumnFilter: false },
-  ]
+  const rollStockColumns: ColumnDef<RollsStockRow>[] = useMemo(
+    () => [
+      {
+        id: "checkbox",
+        header: () => (
+          <Checkbox
+            checked={(() => {
+              const saved = rollsStock.filter(row => row.id && !row.isEditing)
+              return saved.length > 0 && saved.every(row => row.id && selectedRows.has(row.id))
+            })()}
+            onCheckedChange={handleSelectAll}
+          />
+        ),
+        cell: () => null,
+        enableColumnFilter: false,
+      },
+      { id: "sno", header: "S.No", cell: () => null, enableColumnFilter: false },
+      {
+        id: "item",
+        accessorFn: (row) => row.itemCode ?? "",
+        header: ({ column }) => (
+          <ColumnHeader title="Item" column={column} placeholder="Filter item..." />
+        ),
+        cell: () => null,
+        filterFn,
+      },
+      {
+        accessorKey: "grade",
+        header: ({ column }) => (
+          <ColumnHeader title="Grade" column={column} placeholder="Filter grade..." />
+        ),
+        cell: () => null,
+        filterFn,
+      },
+      {
+        accessorKey: "rollno",
+        header: ({ column }) => (
+          <ColumnHeader title="Roll No" column={column} placeholder="Filter roll no..." />
+        ),
+        cell: () => null,
+        filterFn,
+      },
+      {
+        accessorKey: "size",
+        header: ({ column }) => (
+          <ColumnHeader title="Size" column={column} placeholder="Filter size..." />
+        ),
+        cell: () => null,
+        filterFn,
+      },
+      {
+        accessorKey: "micron",
+        header: ({ column }) => (
+          <ColumnHeader title="Micron" column={column} placeholder="Filter micron..." />
+        ),
+        cell: () => null,
+        filterFn,
+      },
+      {
+        accessorKey: "netweight",
+        header: ({ column }) => (
+          <ColumnHeader title="Net Weight (kg)" column={column} placeholder="Filter net weight..." />
+        ),
+        cell: () => null,
+        filterFn,
+      },
+      {
+        accessorKey: "meter",
+        header: ({ column }) => (
+          <ColumnHeader title="Meter" column={column} placeholder="Filter meter..." />
+        ),
+        cell: () => null,
+        filterFn,
+      },
+      {
+        accessorKey: "grossweight",
+        header: ({ column }) => (
+          <ColumnHeader title="Gross Weight (kg)" column={column} placeholder="Filter gross weight..." />
+        ),
+        cell: () => null,
+        filterFn,
+      },
+      { id: "actions", header: "Actions", cell: () => null, enableColumnFilter: false },
+    ],
+    [rollsStock, selectedRows, handleSelectAll, filterFn]
+  )
 
   const table = useReactTable({
     data: rollsStock,

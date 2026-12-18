@@ -47,7 +47,7 @@ export function ColumnHeader({ title, column, placeholder, wrap, compact }: Colu
         >
           <ArrowUpDown className={iconClass} />
         </Button>
-        <DropdownMenu>
+        <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
             <Button 
               variant="ghost" 
@@ -59,16 +59,18 @@ export function ColumnHeader({ title, column, placeholder, wrap, compact }: Colu
               <FilterIcon className={iconClass} />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
+          <DropdownMenuContent align="end" onCloseAutoFocus={(e) => e.preventDefault()}>
             <DropdownMenuLabel className="text-[10px]">
               <FilterIcon className="mr-2 h-4 w-4" />
             </DropdownMenuLabel>
-            <div className="p-2">
+            <div className="p-2" onKeyDown={(e) => e.stopPropagation()}>
               <input
                 placeholder={placeholder || `Filter ${title.toLowerCase()}...`}
                 value={(column.getFilterValue() as string) ?? ""}
                 onChange={(event) => column.setFilterValue(event.target.value)}
+                onKeyDown={(event) => event.stopPropagation()}
                 className="w-full p-1 text-xs border rounded"
+                autoFocus
               />
             </div>
           </DropdownMenuContent>
