@@ -1,4 +1,5 @@
 
+import { useRef } from "react";
 import { ArrowUpDown, FilterIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,6 +27,7 @@ function twoLineTitle(title: string) {
 }
 
 export function ColumnHeader({ title, column, placeholder, wrap, compact }: ColumnHeaderProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
   const label = wrap ? twoLineTitle(title) : title;
   const iconClass = compact ? "size-2.5" : "size-3.5";
   const btnClass = compact
@@ -41,6 +43,7 @@ export function ColumnHeader({ title, column, placeholder, wrap, compact }: Colu
              </span>
              <div className={`flex flex-col -mr-2 ${compact ? "gap-0" : "gap-0.5"}`}>
         <Button
+          type="button"
           variant="ghost"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           className={`flex items-center ${btnClass} text-zinc-300 dark:text-zinc-600 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-transparent dark:hover:bg-transparent focus:outline-none focus:ring-0 focus-visible:ring-0`}
@@ -49,8 +52,9 @@ export function ColumnHeader({ title, column, placeholder, wrap, compact }: Colu
         </Button>
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
-            <Button 
-              variant="ghost" 
+            <Button
+              type="button"
+              variant="ghost"
               className={`${btnClass} hover:bg-transparent dark:hover:bg-transparent focus:outline-none focus:ring-0 focus-visible:ring-0 ${
                 column.getFilterValue() ? 'text-black dark:text-zinc-300' : 'text-zinc-300 dark:text-zinc-600'
               } hover:text-zinc-900 dark:hover:text-zinc-100`}
@@ -59,18 +63,33 @@ export function ColumnHeader({ title, column, placeholder, wrap, compact }: Colu
               <FilterIcon className={iconClass} />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" onCloseAutoFocus={(e) => e.preventDefault()}>
+          <DropdownMenuContent
+            align="end"
+            onOpenAutoFocus={(event) => {
+              // Menu would steal focus from the input and then treat that click as "outside".
+              event.preventDefault();
+              inputRef.current?.focus();
+            }}
+            onCloseAutoFocus={(event) => event.preventDefault()}
+            onFocusOutside={(event) => event.preventDefault()}
+            onPointerDownOutside={(event) => {
+              const target = event.target as HTMLElement | null;
+              if (target?.closest?.("[data-radix-menu-content]")) {
+                event.preventDefault();
+              }
+            }}
+          >
             <DropdownMenuLabel className="text-[10px]">
               <FilterIcon className="mr-2 h-4 w-4" />
             </DropdownMenuLabel>
             <div className="p-2" onKeyDown={(e) => e.stopPropagation()}>
               <input
+                ref={inputRef}
                 placeholder={placeholder || `Filter ${title.toLowerCase()}...`}
                 value={(column.getFilterValue() as string) ?? ""}
                 onChange={(event) => column.setFilterValue(event.target.value)}
                 onKeyDown={(event) => event.stopPropagation()}
                 className="w-full p-1 text-xs border rounded"
-                autoFocus
               />
             </div>
           </DropdownMenuContent>
