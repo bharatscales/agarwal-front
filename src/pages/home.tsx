@@ -354,7 +354,13 @@ export default function Home() {
       jobCardNumber: string
       jobCardId: number
       roll: CurrentRoll
-      parent: { gradeId?: number }
+      parent: {
+        gradeId?: number
+        operatorName?: string | null
+        noOfCuts?: number | null
+        noOfTag?: number | null
+        netweight?: number | null
+      }
       size: string
       micron: string
       netweight: string

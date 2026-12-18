@@ -85,9 +85,9 @@ function formatRemovePair(
   removed: number | null | undefined
 ): string {
   const originalNum =
-    original == null || original === "" || Number.isNaN(Number(original)) ? null : Number(original)
+    original == null || Number.isNaN(Number(original)) ? null : Number(original)
   const removedNum =
-    removed == null || removed === "" || Number.isNaN(Number(removed)) ? null : Number(removed)
+    removed == null || Number.isNaN(Number(removed)) ? null : Number(removed)
   if (originalNum != null && removedNum != null) return `${originalNum} / ${removedNum}`
   if (originalNum != null) return `${originalNum} / 0`
   if (removedNum != null) return `${removedNum}`
