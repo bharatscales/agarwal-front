@@ -82,6 +82,17 @@ const isInspectUserBlockedPath = (path: string) =>
   path.startsWith("/masters/") ||
   path === "/users";
 
+// Floor department: home and work order only. Stock Entry returns 405 for this role.
+const isFloorUserBlockedPath = (path: string) =>
+  path === "/manufacturing/stock-entry" ||
+  path.startsWith("/manufacturing/stock-entry/") ||
+  path === "/manufacturing/job-card" ||
+  path === "/manufacturing/order-book" ||
+  path.startsWith("/manufacturing/order-book/") ||
+  path.startsWith("/manufacturing/reports") ||
+  path.startsWith("/masters/") ||
+  path === "/users";
+
 export default function Layout() {
   const location = useLocation();
   const { user, isLoading: authLoading, impersonatedBy } = useAuth();
@@ -155,6 +166,9 @@ export default function Layout() {
     // Inspection department: only work-order and job-card; redirect blocked paths to work-order
     if (isInspectUser && isInspectUserBlockedPath(location.pathname)) {
       return <Navigate to="/manufacturing/work-order" replace />;
+    }
+    if (isFloorUser && isFloorUserBlockedPath(location.pathname)) {
+      return <Navigate to="/home" replace />;
     }
     const isBlockedPath =
       location.pathname === "/manufacturing/work-order" ||
