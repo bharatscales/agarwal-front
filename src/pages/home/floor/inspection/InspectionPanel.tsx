@@ -84,11 +84,13 @@ function formatRemovePair(
   original: number | null | undefined,
   removed: number | null | undefined
 ): string {
-  const hasOriginal = original != null && !Number.isNaN(Number(original))
-  const hasRemoved = removed != null && !Number.isNaN(Number(removed))
-  if (hasOriginal && hasRemoved) return `${Number(original)} / ${Number(removed)}`
-  if (hasOriginal) return `${Number(original)} / 0`
-  if (hasRemoved) return `0 / ${Number(removed)}`
+  const originalNum =
+    original == null || original === "" || Number.isNaN(Number(original)) ? null : Number(original)
+  const removedNum =
+    removed == null || removed === "" || Number.isNaN(Number(removed)) ? null : Number(removed)
+  if (originalNum != null && removedNum != null) return `${originalNum} / ${removedNum}`
+  if (originalNum != null) return `${originalNum} / 0`
+  if (removedNum != null) return `${removedNum}`
   return ""
 }
 
@@ -1151,8 +1153,33 @@ export function InspectionPanel(props: InspectionPanelProps) {
                       const printedRolls = await getRollsStockByWorkOrder(wo.id, "wip_printed").catch(
                         () => []
                       )
-                      const originalCuts = form.parent?.noOfCuts ?? null
-                      const originalTags = form.parent?.noOfTag ?? null
+                      let printSource: any =
+                        printedRolls.find((row: any) => row.id === form.roll.id) ?? null
+                      if (!printSource && form.roll?.id != null) {
+                        try {
+                          printSource = await getRollsStockById(form.roll.id)
+                        } catch {
+                          printSource = null
+                        }
+                      }
+                      const originalCuts =
+                        printSource?.noOfCuts ??
+                        form.parent?.noOfCuts ??
+                        form.roll?.noOfCuts ??
+                        form.roll?.no_of_cuts ??
+                        null
+                      const originalTags =
+                        printSource?.noOfTag ??
+                        form.parent?.noOfTag ??
+                        form.roll?.noOfTag ??
+                        form.roll?.no_of_tag ??
+                        null
+                      const printOperatorName =
+                        printSource?.operatorName ??
+                        form.parent?.operatorName ??
+                        form.roll?.operatorName ??
+                        form.roll?.operator_name ??
+                        ""
                       const printData = {
                         workOrder: {
                           id: wo.id,
@@ -1174,7 +1201,7 @@ export function InspectionPanel(props: InspectionPanelProps) {
                           jobCardNumber: form.jobCardNumber,
                           operatorName: form.operatorName ?? "",
                           shift: form.shift ?? "",
-                          printOperator: form.parent?.operatorName ?? "",
+                          printOperator: printOperatorName,
                         },
                         roll: {
                           id: createdRoll.id,

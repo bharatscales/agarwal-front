@@ -173,6 +173,12 @@ export type CurrentRoll = {
   item_density?: number | null
   itemDensity?: number | null
   gsm?: number | null
+  operator_name?: string | null
+  operatorName?: string | null
+  no_of_tag?: number | null
+  noOfTag?: number | null
+  no_of_cuts?: number | null
+  noOfCuts?: number | null
 }
 
 type CurrentRollResponse = {
@@ -181,7 +187,7 @@ type CurrentRollResponse = {
 
 export const getCurrentRoll = async (jobCardId: number): Promise<CurrentRoll | null> => {
   const response = await api.get<CurrentRollResponse>(`/job-card/${jobCardId}/current-roll`)
-  return response.data.roll ?? null
+  return response.data.roll ? mapCurrentRoll(response.data.roll) : null
 }
 
 type LoadedRollsResponse = {
@@ -189,9 +195,20 @@ type LoadedRollsResponse = {
 }
 
 /** All rolls currently loaded (IN movements) on a job card — used by ECL dual-parent flow. */
+function mapCurrentRoll(roll: CurrentRoll): CurrentRoll {
+  return {
+    ...roll,
+    operatorName: roll.operatorName ?? roll.operator_name ?? null,
+    noOfTag: roll.noOfTag ?? roll.no_of_tag ?? null,
+    noOfCuts: roll.noOfCuts ?? roll.no_of_cuts ?? null,
+    itemDensity: roll.itemDensity ?? roll.item_density ?? null,
+    balanceWeight: roll.balanceWeight ?? roll.balance_weight ?? null,
+  }
+}
+
 export const getLoadedRolls = async (jobCardId: number): Promise<CurrentRoll[]> => {
   const response = await api.get<LoadedRollsResponse>(`/job-card/${jobCardId}/loaded-rolls`)
-  return response.data.rolls ?? []
+  return (response.data.rolls ?? []).map(mapCurrentRoll)
 }
 
 /** Unload a mistakenly loaded roll. If it already produced children, it is closed as consumed. */
