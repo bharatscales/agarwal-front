@@ -80,11 +80,14 @@ export function WorkOrderCreateDialog({ open, onOpenChange, onCreated }: Props) 
           getAllOperators(),
         ])
         setPartyOptions(parties.map((p) => ({ value: p.id.toString(), label: p.partyCode })))
-        const workOrderMachines = new Set(["uflex", "pelcon"])
+        const workOrderMachines = new Set(["uflex", "pelcon", "pelican"])
         setMachines(
           machineRows
             .filter((m) => workOrderMachines.has(m.machineCode.trim().toLowerCase()))
-            .map((m) => ({ value: m.id.toString(), label: m.machineCode }))
+            .map((m) => ({
+              value: m.id.toString(),
+              label: m.machineCode.trim().toLowerCase() === "pelcon" ? "Pelican" : m.machineCode,
+            }))
         )
         setOperators(
           Array.from(
