@@ -24,6 +24,7 @@ import {
   closeRollWithoutOutput,
   getAllJobCards,
   getClosedWithoutOutput,
+  getJobCard,
   undoCloseWithoutOutput,
   jobCardApiErrorMessage,
   updateProducedRoll,
@@ -1124,6 +1125,15 @@ export function PrintingPanel(props: PrintingPanelProps) {
                       form.roll?.netweight != null && form.roll.netweight !== ""
                         ? Number(form.roll.netweight)
                         : undefined
+                    let printOperatorName = (form.operatorName || "").trim()
+                    if (!printOperatorName) {
+                      try {
+                        const card = await getJobCard(form.jobCardId)
+                        printOperatorName = (card.operatorName || "").trim()
+                      } catch {
+                        printOperatorName = ""
+                      }
+                    }
                     const createdRoll = await addPrintedRoll(form.jobCardId, {
                       itemId: wo.itemId,
                       rollno: "",
@@ -1139,7 +1149,7 @@ export function PrintingPanel(props: PrintingPanelProps) {
                       inkGsmByInkWt: inkGsmByInkWtValue ?? undefined,
                       noOfTag: noOfTagValue,
                       noOfCuts: noOfCutsValue,
-                      operatorName: form.operatorName || undefined,
+                      operatorName: printOperatorName || undefined,
                       remark: (form.remark || "").trim() || undefined,
                       shift: form.shift || undefined,
                       gradeId: form.parent.gradeId,
@@ -1176,7 +1186,7 @@ export function PrintingPanel(props: PrintingPanelProps) {
                         jobCard: {
                           id: form.jobCardId,
                           jobCardNumber: form.jobCardNumber,
-                          operatorName: form.operatorName ?? "",
+                          operatorName: printOperatorName,
                           shift: form.shift ?? "",
                         },
                         roll: {

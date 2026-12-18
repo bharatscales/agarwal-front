@@ -31,7 +31,7 @@ import {
   NonNegativeDecimalInput,
   parseNonNegativeDecimal,
 } from "@/lib/non-negative-decimal-input"
-import { deleteProducedRoll, jobCardApiErrorMessage, updateProducedRoll } from "@/lib/job-card-api"
+import { deleteProducedRoll, getAllJobCards, jobCardApiErrorMessage, updateProducedRoll } from "@/lib/job-card-api"
 import { getAllOperators } from "@/lib/operator-api"
 import { getWastageReasons } from "@/lib/rolls-stock-api"
 import { getProducedRollParentGroupKey, includesStringFilterFn } from "@/lib/table-filter-utils"
@@ -78,6 +78,34 @@ function formatKgLabel(value: number | null | undefined): string {
   if (value == null || Number.isNaN(Number(value))) return ""
   const n = Number(value)
   return `${Number.isInteger(n) ? n : Number(n.toFixed(3))} kg`
+}
+
+function trimmedText(value: unknown): string {
+  if (value == null) return ""
+  return String(value).trim()
+}
+
+async function resolvePrintOperatorName(workOrderId: number, roll: any, ...more: unknown[]): Promise<string> {
+  const direct = [roll?.operatorName, roll?.operator_name, ...more].map(trimmedText).find(Boolean)
+  if (direct) return direct
+  let cards: Awaited<ReturnType<typeof getAllJobCards>> = []
+  try {
+    cards = await getAllJobCards(0, 50, workOrderId, "Printing")
+  } catch {
+    return ""
+  }
+  const numbers = trimmedText(roll?.jobCardNumber ?? roll?.job_card_number)
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean)
+  if (numbers.length > 0) {
+    const matched = cards.find(
+      (card) => numbers.includes(card.jobCardNumber) && trimmedText(card.operatorName)
+    )
+    if (matched) return trimmedText(matched.operatorName)
+  }
+  const names = Array.from(new Set(cards.map((card) => trimmedText(card.operatorName)).filter(Boolean)))
+  return names.length === 1 ? names[0] : ""
 }
 
 function formatRemovePair(
@@ -305,6 +333,8 @@ export function InspectionPanel(props: InspectionPanelProps) {
         }
       }
       const printedRolls = await getRollsStockByWorkOrder(wo.id, "wip_printed").catch(() => [])
+      const listedParent = printedRolls.find((row: any) => row.id === (printParent?.id ?? parentId)) ?? printParent
+      const printOperatorName = await resolvePrintOperatorName(wo.id, listedParent)
       const printOutputKg =
         printParent?.netweight != null
           ? Number(printParent.netweight)
@@ -333,7 +363,7 @@ export function InspectionPanel(props: InspectionPanelProps) {
         jobCard: {
           operatorName: r.operatorName ?? "",
           shift: r.shift ?? "",
-          printOperator: printParent?.operatorName ?? "",
+          printOperator: printOperatorName,
         },
         roll: {
           id: r.id,
@@ -1174,12 +1204,15 @@ export function InspectionPanel(props: InspectionPanelProps) {
                         form.roll?.noOfTag ??
                         form.roll?.no_of_tag ??
                         null
-                      const printOperatorName =
-                        printSource?.operatorName ??
-                        form.parent?.operatorName ??
-                        form.roll?.operatorName ??
-                        form.roll?.operator_name ??
-                        ""
+                      const listedPrintRoll =
+                        printedRolls.find((row: any) => row.id === form.roll.id) ?? printSource ?? form.roll
+                      const printOperatorName = await resolvePrintOperatorName(
+                        wo.id,
+                        listedPrintRoll,
+                        form.parent?.operatorName,
+                        form.roll?.operatorName,
+                        form.roll?.operator_name
+                      )
                       const printData = {
                         workOrder: {
                           id: wo.id,
