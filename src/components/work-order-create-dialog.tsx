@@ -16,7 +16,6 @@ import {
 } from "@/components/ui/select"
 import { getItemBom, getItemsFgVarietyByParty, type BomLine } from "@/lib/item-api"
 import { getAllMachines } from "@/lib/machine-api"
-import { getAllOperators } from "@/lib/operator-api"
 import { getPartyCustomers } from "@/lib/party-api"
 import { createWorkOrder } from "@/lib/work-order-api"
 import { FgStageBomReadonly } from "@/components/fg-stage-bom-readonly"
@@ -27,8 +26,6 @@ type WorkOrderForm = {
   plannedQty: string
   priority: string
   machineId: string
-  operatorName: string
-  shift: string
 }
 
 const emptyForm = (): WorkOrderForm => ({
@@ -37,12 +34,9 @@ const emptyForm = (): WorkOrderForm => ({
   plannedQty: "",
   priority: "normal",
   machineId: "",
-  operatorName: "",
-  shift: "",
 })
 
 const fallbackPriorities = ["low", "normal", "high"]
-const fallbackShifts = ["A", "B"]
 
 type Props = {
   open: boolean
@@ -57,7 +51,6 @@ export function WorkOrderCreateDialog({ open, onOpenChange, onCreated }: Props) 
   const [partyOptions, setPartyOptions] = useState<CreatableOption[]>([])
   const [itemOptions, setItemOptions] = useState<CreatableOption[]>([])
   const [machines, setMachines] = useState<CreatableOption[]>([])
-  const [operators, setOperators] = useState<string[]>([])
   const [bomTemplateLines, setBomTemplateLines] = useState<BomLine[]>([])
   const [bomTemplateLoading, setBomTemplateLoading] = useState(false)
   const addFieldRefs = useRef<Array<HTMLInputElement | HTMLButtonElement | null>>([])
@@ -74,10 +67,9 @@ export function WorkOrderCreateDialog({ open, onOpenChange, onCreated }: Props) 
 
     const loadLookups = async () => {
       try {
-        const [parties, machineRows, operatorRows] = await Promise.all([
+        const [parties, machineRows] = await Promise.all([
           getPartyCustomers(),
           getAllMachines(),
-          getAllOperators(),
         ])
         setPartyOptions(parties.map((p) => ({ value: p.id.toString(), label: p.partyCode })))
         const workOrderMachines = new Set(["uflex", "pelcon", "pelican"])
@@ -88,15 +80,6 @@ export function WorkOrderCreateDialog({ open, onOpenChange, onCreated }: Props) 
               value: m.id.toString(),
               label: m.machineCode.trim().toLowerCase() === "pelcon" ? "Pelican" : m.machineCode,
             }))
-        )
-        setOperators(
-          Array.from(
-            new Set(
-              operatorRows
-                .filter((op) => (op.operation ?? "").trim().toLowerCase() === "printing")
-                .map((op) => op.operatorName)
-            )
-          )
         )
       } catch (error) {
         console.error("Failed to load work order lookups:", error)
@@ -183,8 +166,6 @@ export function WorkOrderCreateDialog({ open, onOpenChange, onCreated }: Props) 
       }
     }
     if (!formData.machineId.trim()) errors.machineId = "Machine is required"
-    if (!formData.operatorName.trim()) errors.operatorName = "Operator name is required"
-    if (!formData.shift.trim()) errors.shift = "Shift is required"
     setFormErrors(errors)
     return Object.keys(errors).length === 0
   }
@@ -207,8 +188,6 @@ export function WorkOrderCreateDialog({ open, onOpenChange, onCreated }: Props) 
       priority: formData.priority,
       status: "planned",
       machineId: parseInt(formData.machineId),
-      operatorName: formData.operatorName,
-      shift: formData.shift,
     })
       .then((newWorkOrder) => {
         onCreated(newWorkOrder)
@@ -346,56 +325,6 @@ export function WorkOrderCreateDialog({ open, onOpenChange, onCreated }: Props) 
                   {formErrors.machineId && (
                     <p className="text-sm text-red-500">{formErrors.machineId}</p>
                   )}
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="operatorName">
-                    Operator Name <span className="text-red-500">*</span>
-                  </Label>
-                  <CreatableCombobox
-                    options={operators.map((op) => ({ value: op, label: op }))}
-                    value={formData.operatorName || null}
-                    onValueChange={(value) => handleInputChange("operatorName", value ?? "")}
-                    placeholder="Enter or select operator"
-                    searchPlaceholder="Search operator..."
-                    triggerRef={(el) => {
-                      addFieldRefs.current[5] = el
-                    }}
-                    onInputKeyDown={(e) => handleEnterKey(e, 5)}
-                  />
-                  {formErrors.operatorName && (
-                    <p className="text-sm text-red-500">{formErrors.operatorName}</p>
-                  )}
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="shift">
-                    Shift <span className="text-red-500">*</span>
-                  </Label>
-                  <Select
-                    value={formData.shift}
-                    onValueChange={(value) => handleInputChange("shift", value)}
-                  >
-                    <SelectTrigger
-                      id="shift"
-                      ref={(el) => {
-                        addFieldRefs.current[6] = el
-                      }}
-                      onKeyDown={(e) => handleEnterKey(e, 6)}
-                      className="w-full"
-                      icon={ArrowRight}
-                    >
-                      <SelectValue placeholder="Select shift" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {fallbackShifts.map((shift) => (
-                        <SelectItem key={shift} value={shift}>
-                          {shift}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {formErrors.shift && <p className="text-sm text-red-500">{formErrors.shift}</p>}
                 </div>
               </div>
             </div>

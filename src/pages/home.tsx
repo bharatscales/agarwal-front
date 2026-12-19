@@ -1380,28 +1380,20 @@ export default function Home() {
       }
     }
 
-    const [operatorsList, machinesList] = await Promise.all([
-      getAllOperators(0, 500),
-      getAllMachines(0, 500),
-    ])
+    const machinesList = await getAllMachines(0, 500)
     const printingMachine = machinesList.find(
       (m) => (m.operation ?? "").toLowerCase() === "printing"
     )
     if (!printingMachine) {
       throw new Error("No machine configured for Printing operation.")
     }
-    const printingOperators = operatorsList.filter(
-      (op) => (op.operation ?? "").toLowerCase() === "printing"
-    )
-    const operatorName =
-      printingOperators[0]?.operatorName?.trim() || user?.username?.trim() || "Floor"
     const newJobCard = await createJobCard({
       jobCardNumber: "",
       workOrderId: woId,
       operation: "Printing",
       machineId: printingMachine.id,
-      operatorName,
-      shift: "A",
+      operatorName: "",
+      shift: "",
     })
     return newJobCard.id
   }

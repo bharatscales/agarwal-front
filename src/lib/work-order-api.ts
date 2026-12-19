@@ -8,8 +8,8 @@ export type WorkOrderPayload = {
   priority?: string
   status?: string
   machineId: number  // Required
-  operatorName: string  // Required
-  shift: string  // Required
+  operatorName?: string
+  shift?: string
 }
 
 type WorkOrderResponse = {
@@ -74,8 +74,8 @@ export const createWorkOrder = async (payload: WorkOrderPayload) => {
     priority: payload.priority || "normal",
     status: payload.status || "planned",
     machine_id: payload.machineId,
-    operator_name: payload.operatorName,
-    shift: payload.shift,
+    operator_name: payload.operatorName || null,
+    shift: payload.shift || null,
   }
   
   // Only include planned_qty if provided

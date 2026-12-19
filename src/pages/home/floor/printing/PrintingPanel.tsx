@@ -16,6 +16,13 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { WorkOrderCreateDialog } from "@/components/work-order-create-dialog"
 import { formatWeightWithMeter, inkGsmByInkWt } from "@/lib/film-calc"
 import { newRollCreatedAt } from "@/lib/roll-created-at"
@@ -24,7 +31,7 @@ import {
   closeRollWithoutOutput,
   getAllJobCards,
   getClosedWithoutOutput,
-  getJobCard,
+  updateJobCard,
   undoCloseWithoutOutput,
   jobCardApiErrorMessage,
   updateProducedRoll,
@@ -36,6 +43,7 @@ import {
   parseNonNegativeDecimal,
   parseOptionalNumber,
 } from "@/lib/non-negative-decimal-input"
+import { getAllOperators } from "@/lib/operator-api"
 import { getProducedRollParentGroupKey } from "@/lib/table-filter-utils"
 import type { WorkOrderTrack } from "@/lib/work-order-api"
 import { getFloorWorkOrderColumns } from "../floor-work-order-columns"
@@ -52,6 +60,7 @@ import {
 } from "../produced-roll-actions"
 
 const RM_FILM_GROUP = "rm film"
+const PRINTING_SHIFTS = ["A", "B"]
 
 type PrintingPanelProps = any
 
@@ -148,6 +157,26 @@ export function PrintingPanel(props: PrintingPanelProps) {
   const [rmFilmItemFilter, setRmFilmItemFilter] = useState("all")
   const [rmFilmWarehouseFilter, setRmFilmWarehouseFilter] = useState<"all" | "virgin_rm" | "rm_balance">("all")
   const [rmFilmItems, setRmFilmItems] = useState<MenuItem[]>([])
+  const [printingOperators, setPrintingOperators] = useState<string[]>([])
+
+  useEffect(() => {
+    let cancelled = false
+    getAllOperators(0, 500)
+      .then((ops) => {
+        if (cancelled) return
+        const names = ops
+          .filter((op) => (op.operation ?? "").toLowerCase() === "printing")
+          .map((op) => op.operatorName.trim())
+          .filter(Boolean)
+        setPrintingOperators(Array.from(new Set(names)))
+      })
+      .catch(() => {
+        if (!cancelled) setPrintingOperators([])
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
   const floorWorkOrderColumns = useMemo(
     () =>
       getFloorWorkOrderColumns({
@@ -604,6 +633,12 @@ export function PrintingPanel(props: PrintingPanelProps) {
                         Job<br />card
                       </th>
                       <th className="text-left py-1.5 px-1.5 font-medium text-gray-700 dark:text-gray-300 leading-tight whitespace-normal">
+                        Print operator<br />name
+                      </th>
+                      <th className="text-left py-1.5 px-1.5 font-medium text-gray-700 dark:text-gray-300 leading-tight whitespace-normal">
+                        Shift
+                      </th>
+                      <th className="text-left py-1.5 px-1.5 font-medium text-gray-700 dark:text-gray-300 leading-tight whitespace-normal">
                         Structure
                       </th>
                       <th className="text-left py-1.5 px-1.5 font-medium text-gray-700 dark:text-gray-300 leading-tight whitespace-normal">
@@ -721,6 +756,72 @@ export function PrintingPanel(props: PrintingPanelProps) {
                           }}
                         >
                           <td className="py-1.5 px-1.5 text-gray-900 dark:text-gray-100">{jobCardNumber}</td>
+                          <td className="py-1.5 px-1.5" onClick={(e) => e.stopPropagation()}>
+                            {isSelected ? (
+                              <Select
+                                value={printingAddRollForm.operatorName || undefined}
+                                onValueChange={(value) => {
+                                  setPrintingAddRollForm((prev: any) =>
+                                    prev && prev.roll.id === roll.id ? { ...prev, operatorName: value } : prev
+                                  )
+                                  setPrintingLoadedRolls((prev: any[]) =>
+                                    prev.map((loaded) =>
+                                      loaded.jobCardId === jobCardId ? { ...loaded, operatorName: value } : loaded
+                                    )
+                                  )
+                                }}
+                              >
+                                <SelectTrigger size="sm" className="h-7 w-36 px-1.5 text-xs">
+                                  <SelectValue placeholder="Select" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {Array.from(
+                                    new Set(
+                                      [...printingOperators, printingAddRollForm.operatorName].filter(
+                                        (name) => Boolean(name?.trim())
+                                      )
+                                    )
+                                  ).map((name) => (
+                                    <SelectItem key={name} value={name}>
+                                      {name}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            ) : (
+                              <span className="text-gray-600 dark:text-gray-400">{operatorName || "—"}</span>
+                            )}
+                          </td>
+                          <td className="py-1.5 px-1.5" onClick={(e) => e.stopPropagation()}>
+                            {isSelected ? (
+                              <Select
+                                value={printingAddRollForm.shift || undefined}
+                                onValueChange={(value) => {
+                                  setPrintingAddRollForm((prev: any) =>
+                                    prev && prev.roll.id === roll.id ? { ...prev, shift: value } : prev
+                                  )
+                                  setPrintingLoadedRolls((prev: any[]) =>
+                                    prev.map((loaded) =>
+                                      loaded.jobCardId === jobCardId ? { ...loaded, shift: value } : loaded
+                                    )
+                                  )
+                                }}
+                              >
+                                <SelectTrigger size="sm" className="h-7 w-16 px-1.5 text-xs">
+                                  <SelectValue placeholder="Shift" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {PRINTING_SHIFTS.map((shiftOption) => (
+                                    <SelectItem key={shiftOption} value={shiftOption}>
+                                      {shiftOption}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            ) : (
+                              <span className="text-gray-600 dark:text-gray-400">{shift || "—"}</span>
+                            )}
+                          </td>
                           <td className="py-1.5 px-1.5 text-gray-600 dark:text-gray-400">{roll.item_name ?? roll.itemName ?? "—"}</td>
                           <td className="py-1.5 px-1.5 text-gray-600 dark:text-gray-400">{roll.size != null ? String(roll.size) : "—"}</td>
                           <td className="py-1.5 px-1.5 text-gray-600 dark:text-gray-400">{roll.micron != null ? String(roll.micron) : "—"}</td>
@@ -1125,15 +1226,20 @@ export function PrintingPanel(props: PrintingPanelProps) {
                       form.roll?.netweight != null && form.roll.netweight !== ""
                         ? Number(form.roll.netweight)
                         : undefined
-                    let printOperatorName = (form.operatorName || "").trim()
+                    const printOperatorName = (form.operatorName || "").trim()
+                    const printShift = (form.shift || "").trim()
                     if (!printOperatorName) {
-                      try {
-                        const card = await getJobCard(form.jobCardId)
-                        printOperatorName = (card.operatorName || "").trim()
-                      } catch {
-                        printOperatorName = ""
-                      }
+                      setPrintingCreateChildMessage("Select print operator name.")
+                      return
                     }
+                    if (!printShift) {
+                      setPrintingCreateChildMessage("Select shift.")
+                      return
+                    }
+                    await updateJobCard(form.jobCardId, {
+                      operatorName: printOperatorName,
+                      shift: printShift,
+                    })
                     const createdRoll = await addPrintedRoll(form.jobCardId, {
                       itemId: wo.itemId,
                       rollno: "",
@@ -1151,7 +1257,7 @@ export function PrintingPanel(props: PrintingPanelProps) {
                       noOfCuts: noOfCutsValue,
                       operatorName: printOperatorName || undefined,
                       remark: (form.remark || "").trim() || undefined,
-                      shift: form.shift || undefined,
+                      shift: printShift,
                       gradeId: form.parent.gradeId,
                       parentRollIds: parentIds,
                       parentBalanceWeights,
@@ -1187,7 +1293,7 @@ export function PrintingPanel(props: PrintingPanelProps) {
                           id: form.jobCardId,
                           jobCardNumber: form.jobCardNumber,
                           operatorName: printOperatorName,
-                          shift: form.shift ?? "",
+                          shift: printShift,
                         },
                         roll: {
                           id: createdRoll.id,
